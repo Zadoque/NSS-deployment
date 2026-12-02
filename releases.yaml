@@ -15,7 +15,7 @@ pipeline:
 database:
   repository: Zadoque/NSS-database
   branch: feat/national-coverage-validation
-  commit: 8f773513ee05efc500e0a7d67d6fa7222cfb8c44
+  commit: ce797a8d976f882ed8f54236e4d5554ad57ed5c2
 schema:
   app: "0010"
   analytics: "0005"
