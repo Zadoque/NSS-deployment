@@ -34,6 +34,14 @@ flowchart LR
   Grafana[Grafana] --> Prom
 ```
 
+## Evidência integrada mais recente
+
+A execução da stack descartável, reconciliação SINAN/ESPORO com a API Java,
+versões fixadas, gates observados e pendências estão no
+[relatório integrado de 2026-12-02](docs/RELATORIO_VALIDACAO_INTEGRADA_2026-12-02.md).
+O relatório distingue testes concluídos de checks ainda aguardando resultado;
+ele não autoriza promoção em produção.
+
 ## Repositórios e referência de código
 
 O script espera estes repositórios lado a lado, salvo quando os caminhos forem
