@@ -181,16 +181,12 @@ manual e as esperas externas não têm telemetria horária confiável neste
 ambiente, portanto não são apresentadas como horas consumidas exatas.
 
 A janela inicial de **8–12 horas** foi recalculada após contabilizar os itens
-concluídos. Desde o início deste goal decorreram **2 h 17 min de parede**,
+concluídos. Desde o início deste goal decorreram **2 h 18 min de parede**,
 incluindo filas de CI; isso não equivale a esforço focado. Os tempos de máquina
 medidos acima são os registros objetivos por etapa. Não há telemetria de horas
 humanas focadas por atividade, portanto não foram estimadas como consumo real.
 
-Estimativa restante de esforço focado: **0,25–0,5 hora** para fechar o relatório, validar novamente os pins do manifesto e registrar os SHAs finais publicados. A promoção e o catálogo estão confirmados; não há espera externa pendente. Os gates
-Java, database e pipeline, integração de APIs, deployment descartável e
-documentação estão concluídos; não estão incluídos como trabalho restante. A
-espera externa pelo IBGE pode alongar o tempo de calendário sem aumentar o
-esforço de execução. Não se repetirão testes aprovados sem mudança correspondente.
+Estimativa restante de esforço focado: **0,25–0,5 hora** para fechar o relatório, validar novamente os pins do manifesto e registrar os SHAs finais publicados. A promoção e o catálogo estão confirmados; não há espera externa pendente. Os gates Java, database e pipeline, integração de APIs, deployment descartável e documentação estão concluídos; não estão incluídos como trabalho restante. Não se repetirão testes aprovados sem mudança correspondente.
 
 Esta estimativa não inclui auditoria funcional do frontend, alteração do
 ambiente ativo, deployment em produção nem carga nacional de dados
@@ -198,4 +194,4 @@ epidemiológicos.
 
 ## Estado final
 
-Nenhuma etapa técnica da validação transversal permanece pendente. A auditoria funcional do frontend continua reservada para sessão posterior, conforme o escopo.
+Nenhuma etapa técnica da validação transversal permanece pendente. Os containers do projeto isolado foram parados após a verificação; os volumes de dados foram preservados. A auditoria funcional do frontend continua reservada para sessão posterior, conforme o escopo.
