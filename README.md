@@ -47,12 +47,12 @@ NSS-front-end/
 NSS-pipeline/
 ```
 
-O Deployment não troca branches e não executa `git switch` ou `git pull`. Todos
-os repositórios devem estar previamente na mesma referência aprovada. Para o
-trabalho atual, a referência é `feat/national-coverage-validation`; uma release
-pode usar tags ou outro commit imutável, desde que todos os componentes sejam
-compatíveis. A escolha da referência é responsabilidade do operador, não do
-script.
+O bootstrap não troca branches nem atualiza repositórios. O manifesto
+[`releases.yaml`](releases.yaml) fixa a branch e o commit de cada componente e
+exige app `0010` e analytics `0005`. O pré-voo verifica os commits e a limpeza
+dos arquivos rastreados; aceita checkout detached somente no SHA fixado. A
+inicialização aplica as migrations e valida tabelas, versões e grants antes de
+iniciar o Java. `nss-release.sh sync` é um comando explícito separado.
 
 ## Secrets e ambiente
 
@@ -119,8 +119,14 @@ do pré-voo terminar.
 
 Depois da confirmação, o script constrói as imagens, sobe PostgreSQL, espera
 `pg_isready`, provisiona e audita as roles, sobe os três Redis, aplica a
-migration central do `NSS-database`, inicia Java, aguarda seu healthcheck, sobe
+migration central do `NSS-database`, executa `schema-contract-test.sh`, inicia Java, aguarda seu healthcheck, sobe
 frontend/Caddy/Prometheus/Grafana e executa o smoke test HTTP.
+
+O runner `pipeline-clinical` é acionado pelo item 21 do menu ou por
+`docker compose --profile clinical run --rm pipeline-clinical`; ele lê somente
+a view clínica sanitizada e publica o snapshot atual. A carga SINAN Serving
+permanece no item 13. A auditoria funcional do frontend fica para a sessão
+posterior; aqui valida-se somente build, inicialização e healthcheck.
 
 Para validar o contrato materializado após uma publicação, execute:
 
@@ -128,7 +134,7 @@ Para validar o contrato materializado após uma publicação, execute:
 NSS_ENV_FILE=/etc/nss/deployment.env ./scripts/nss-deploy.sh contract-test
 ```
 
-Essa etapa autentica, testa `/api/v1/metadata`, `/api/v1/diseases` e uma
+Essa etapa autentica, testa `/api/v1/epidemiology/metadata`, `/api/v1/diseases` e uma
 consulta epidemiológica, valida o JSON com `jq` e registra p95 separado para
 metadata e diseases. `NSS_CONTRACT_BASE_URL` permite repetir o mesmo teste via
 ngrok; `NSS_CONTRACT_SAMPLES` controla o número de amostras. HTTP diferente de
@@ -158,6 +164,11 @@ O menu oferece as operações abaixo, executadas no serviço Compose da Pipeline
 O atualizador SINAN compara o manifesto e baixa somente fontes necessárias. Em
 caso de erro, o manifesto anterior é preservado. A Gold publica no PostgreSQL
 somente após validação territorial, CNES e contrato de serving.
+
+O snapshot clínico veterinário é uma operação separada. A opção 21 do menu lê
+somente `veterinary.v_ingestion_eligible` com o papel analytics reader, agrega
+os registros validados e publica fatos e metadata numa transação no banco
+analytics. O Java lê apenas o `batch_id` apontado pela metadata corrente.
 
 ## Diagnóstico e recuperação
 

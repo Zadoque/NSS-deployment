@@ -43,9 +43,13 @@ validate_manifest() {
     "$(manifest_value ibge dtbUrl)" \
     "$(manifest_value ibge expectedSha256)"
   validate_cnes
+  validate_schema
   printf 'cnes     %s %s\n' \
     "$(manifest_value cnes workers)" \
     "$(manifest_value cnes checkpoint)"
+  printf 'schema   app=%s analytics=%s\n' \
+    "$(manifest_value schema app)" \
+    "$(manifest_value schema analytics)"
 }
 
 validate_ibge() {
@@ -76,6 +80,24 @@ validate_cnes() {
     die 'cnes.checkpoint deve ser um nome de arquivo JSON simples no manifesto'
 }
 
+validate_schema() {
+  local app_version analytics_version
+  app_version=$(manifest_value schema app)
+  analytics_version=$(manifest_value schema analytics)
+  app_version=${app_version//\"/}
+  analytics_version=${analytics_version//\"/}
+  [[ "$app_version" =~ ^[0-9]{4}$ ]] || die 'schema.app deve ser uma versão de quatro dígitos'
+  [[ "$analytics_version" =~ ^[0-9]{4}$ ]] || die 'schema.analytics deve ser uma versão de quatro dígitos'
+}
+
+schema_values() {
+  local app_version analytics_version
+  validate_schema
+  app_version=$(manifest_value schema app); app_version=${app_version//\"/}
+  analytics_version=$(manifest_value schema analytics); analytics_version=${analytics_version//\"/}
+  printf '%s\t%s\n' "$app_version" "$analytics_version"
+}
+
 ibge_values() {
   validate_ibge
   printf '%s\t%s\t%s\t%s\n' \
@@ -96,8 +118,8 @@ repo_path() {
   case "$1" in
     database) printf '%s\n' "${NSS_DATABASE_REPO:-${DEPLOY_ROOT}/../NSS-database}" ;;
     java) printf '%s\n' "${NSS_JAVA_REPO:-${DEPLOY_ROOT}/../Site-Sala-de-Situa-o-de-Saude-Java}" ;;
-    frontend) printf '%s\n' "${NSS_FRONTEND_REPO:-${DEPLOY_ROOT}/../NSS-front-end}" ;;
-    pipeline) printf '%s\n' "${NSS_PIPELINE_REPO:-${DEPLOY_ROOT}/../NSS-pipeline}" ;;
+    frontend) printf '%s\n' "${NSS_FRONTEND_REPO:-${DEPLOY_ROOT}/../nss-front-end}" ;;
+    pipeline) printf '%s\n' "${NSS_PIPELINE_REPO:-${DEPLOY_ROOT}/../nss-pipeline}" ;;
     *) die "componente desconhecido: $1" ;;
   esac
 }
@@ -120,10 +142,30 @@ sync_repositories() {
   done
 }
 
+check_worktrees() {
+  local component target branch commit actual_branch actual_commit
+  validate_manifest >/dev/null
+  for component in database java frontend pipeline; do
+    target=$(repo_path "$component")
+    [[ -d "$target/.git" ]] || die "repositório ${component} não encontrado: ${target}"
+    branch=$(manifest_value "$component" branch)
+    commit=$(manifest_value "$component" commit)
+    actual_branch=$(git -C "$target" branch --show-current)
+    actual_commit=$(git -C "$target" rev-parse HEAD)
+    [[ -z "$actual_branch" || "$actual_branch" == "$branch" ]] || die "${component}: branch atual ${actual_branch} diverge de ${branch}"
+    [[ "$actual_commit" == "$commit" ]] || die "${component}: HEAD ${actual_commit} diverge do release ${commit}"
+    git -C "$target" diff --quiet || die "${component}: há alterações rastreadas não commitadas"
+    git -C "$target" diff --cached --quiet || die "${component}: há alterações staged"
+    printf '%-8s %s %s\n' "$component" "${actual_branch:-detached}" "$actual_commit"
+  done
+}
+
 case "${1:-validate}" in
   validate) validate_manifest ;;
+  check-worktrees) check_worktrees ;;
   sync) sync_repositories ;;
+  schema-values) schema_values ;;
   ibge-values) ibge_values ;;
   cnes-values) cnes_values ;;
-  *) die "uso: $0 [validate|sync|ibge-values|cnes-values]" ;;
+  *) die "uso: $0 [validate|check-worktrees|sync|schema-values|ibge-values|cnes-values]" ;;
 esac

@@ -132,6 +132,7 @@ check_prerequisites() {
   docker compose --env-file "$ENV_FILE" config --quiet
   require_repositories
   NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/nss-release.sh validate >/dev/null
+  NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/nss-release.sh check-worktrees >/dev/null
   log 'Compose válido; imagens e variáveis obrigatórias estão presentes.'
 }
 
@@ -143,14 +144,16 @@ NSS deployment — pré-voo obrigatório
   2) Validar caminhos dos repositórios
   3) Validar arquivo de ambiente completo
   4) Validar configuração efetiva do Compose
-  5) Continuar para build e bootstrap
+  5) Validar pins de release e worktrees limpas
+  6) Continuar para build e bootstrap
 
 Arquivo de ambiente esperado: ${ENV_FILE}
 EOF
-  step '1/4 Docker Compose' bash -c 'command -v docker >/dev/null && docker compose version >/dev/null'
-  step '2/4 repositórios' require_repositories
-  step '3/4 arquivo de ambiente' require_env
-  step '4/4 configuração Compose' docker compose --env-file "$ENV_FILE" config --quiet
+  step '1/5 Docker Compose' bash -c 'command -v docker >/dev/null && docker compose version >/dev/null'
+  step '2/5 repositórios' require_repositories
+  step '3/5 arquivo de ambiente' require_env
+  step '4/5 configuração Compose' docker compose --env-file "$ENV_FILE" config --quiet
+  step '5/5 release e worktrees' bash -c 'NSS_RELEASE_MANIFEST="$1" scripts/nss-release.sh validate >/dev/null && NSS_RELEASE_MANIFEST="$1" scripts/nss-release.sh check-worktrees >/dev/null' _ "$RELEASE_MANIFEST"
   if [[ "${NSS_NONINTERACTIVE:-0}" == 1 ]]; then
     log 'Pré-voo concluído; prosseguindo em modo não interativo.'
   else
@@ -164,7 +167,7 @@ build_images() {
     local-build)
       [[ "${NSS_PIPELINE_IMAGE_MODE:-local-build}" == local-build ]] ||
         die 'NSS_PIPELINE_IMAGE_MODE deve ser local-build quando NSS_IMAGE_MODE=local-build'
-      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:0002}" "$REPO_DATABASE"
+      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:0010}" "$REPO_DATABASE"
       step 'imagem Java' docker build -t "${NSS_JAVA_IMAGE:-nss-java:local}" "$REPO_JAVA"
       step 'imagem frontend' docker build --build-arg VITE_USE_MOCKS=false --build-arg VITE_API_BASE_URL= -t "${NSS_FRONTEND_IMAGE:-nss-frontend:local}" "$REPO_FRONTEND"
       step 'imagem pipeline' docker build -t "${NSS_PIPELINE_IMAGE:-nss-pipeline:local}" "$REPO_PIPELINE"
@@ -207,6 +210,7 @@ start_java() {
   step 'health Redis de limites' docker compose exec -T redis-rate-limit redis-cli ping
   step 'health Redis de analytics' docker compose exec -T redis-analytics redis-cli ping
   step 'schema central NSS' docker compose run --rm migrate
+  step 'contrato entre consumers e schema NSS' NSS_ENV_FILE="$ENV_FILE" NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/schema-contract-test.sh
   step 'Java'  docker compose up -d java
   step 'health Java' bash -c '
     container=$(docker compose ps -q java)
@@ -477,6 +481,11 @@ run_serving_load() {
   run_serving_with_progress "$diseases" "$years" "$cnes_batch"
 }
 
+run_clinical_pipeline() {
+  step 'Gold clínica: leitura operacional e publicação do snapshot atual' \
+    docker compose --profile clinical run --rm pipeline-clinical
+}
+
 run_serving_with_progress() {
   local diseases="$1" years="$2" cnes_batch="$3"
   local -a disease_list year_list
@@ -744,7 +753,7 @@ contract_test() {
 }
 
 contract_test_all() {
-  contract_test metadata '/api/v1/metadata'
+  contract_test metadata '/api/v1/epidemiology/metadata'
   contract_test diseases '/api/v1/diseases'
   contract_test epidemiology '/api/v1/epidemiology/municipalities?disease=DENG&year=2026&month=1'
   log 'CONCLUÍDO: contrato HTTP metadata, diseases e epidemiologia'
@@ -798,6 +807,7 @@ fi
 if [[ "${1:-}" == "status" ]]; then require_env; show_state; status; exit 0; fi
 if [[ "${1:-}" == "reset-state" ]]; then state_reset; exit 0; fi
 if [[ "${1:-}" == "contract-test" ]]; then require_env; contract_test_all; exit 0; fi
+if [[ "${1:-}" == "schema-contract-test" ]]; then require_env; NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/schema-contract-test.sh; exit 0; fi
 
 menu() {
   while true; do
@@ -824,6 +834,7 @@ NSS deployment
   18) limpar estado persistido
   19) sair
   20) apagar todos os recursos Docker
+  21) publicar snapshot da Gold veterinária clínica
 EOF
     read -r -p 'Escolha: ' choice
     case "${choice}" in
@@ -847,6 +858,7 @@ EOF
       18) read -r -p 'Digite LIMPAR para confirmar: ' confirm; [[ "$confirm" == LIMPAR ]] && state_reset || log 'Estado preservado.' ;;
       19) return 0 ;;
       20) purge_docker ;;
+      21) run_clinical_pipeline ;;
       *) log 'Opção inválida.' ;;
     esac
   done

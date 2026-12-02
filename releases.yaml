@@ -3,19 +3,22 @@
 frontend:
   repository: Zadoque/NSS-front-end
   branch: feat/national-coverage-validation
-  commit: c5be3c9c078f3285b3f01763403eac694f39d987
+  commit: 7de3eb7d2e727d0cdc9cd6390f701d4d79a4f0b4
 java:
   repository: Zadoque/Site-Sala-de-Situa-o-de-Saude-Java
   branch: feat/national-coverage-validation
-  commit: a984996c5fd731b5b8f778ac26d0529fe2bc3b15
+  commit: e5eabb67f556835490f767765b2834cdd7fe4b42
 pipeline:
   repository: Zadoque/NSS-pipeline
   branch: feat/national-coverage-validation
-  commit: 94eeb8cfc39e2fd4017cc1d1aebb5e8abf1b6db2
+  commit: a1d6c3d18fddd35694d37d55023f9b646f5d85fb
 database:
   repository: Zadoque/NSS-database
   branch: feat/national-coverage-validation
-  commit: 9c69d8b54963b04900d81a90a714ce4243f4ad2b
+  commit: 45d8f87e6323417e7002bc2c41bc1eb1f3ca9d48
+schema:
+  app: "0010"
+  analytics: "0005"
 ibge:
   catalogId: ibge-dtb-2025
   referenceYear: 2025
