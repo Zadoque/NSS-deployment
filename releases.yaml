@@ -11,11 +11,11 @@ java:
 pipeline:
   repository: Zadoque/NSS-pipeline
   branch: feat/national-coverage-validation
-  commit: a1d6c3d18fddd35694d37d55023f9b646f5d85fb
+  commit: b9e46f035639a3e59a863a100fbc7b1b7f4b37fb
 database:
   repository: Zadoque/NSS-database
   branch: feat/national-coverage-validation
-  commit: 45d8f87e6323417e7002bc2c41bc1eb1f3ca9d48
+  commit: 8f773513ee05efc500e0a7d67d6fa7222cfb8c44
 schema:
   app: "0010"
   analytics: "0005"
