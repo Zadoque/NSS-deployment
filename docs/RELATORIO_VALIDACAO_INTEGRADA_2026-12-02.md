@@ -10,10 +10,11 @@ Java e exportações foram reconciliadas com PostgreSQL.
 
 A stack passou pelo `scripts/nss-deploy.sh up`, incluindo build das imagens,
 provisionamento, migrations, contratos, healthchecks e smoke HTTP. Os dados
-persistiram após recriação dos serviços. O trabalho ainda não satisfaz todo o
-gate de release: falta um run CI do pipeline no SHA atual, assim como a
-validação do artefato DTB 2025 fixado, que estava indisponível durante esta
-execução. Não houve promoção em servidor.
+persistiram após recriação dos serviços. Após a atualização workflow-only do pin
+do pipeline, o pré-voo do `up` passou para a release lock final; as etapas já
+marcadas em checkpoint foram retomadas sem rebuild. O refresh oficial do catálogo
+foi executado depois com a mesma release lock. O gate individual do pipeline e o artefato DTB fixado foram validados. Não houve
+promoção em servidor.
 
 ## Releases examinadas
 
@@ -147,9 +148,7 @@ de grants e cujo gate do database passou.
 
 ## Catálogo IBGE fixado
 
-A primeira tentativa do `DTB_2025.zip` retornou HTTP 503. Na nova tentativa, o
-endpoint fixado respondeu HTTP 200; foram baixados 1.635.600 bytes e o
-SHA-256 calculado correspondeu ao manifesto: `d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27`. O refresh anterior pela API pública de localidades IBGE também produziu catálogo nacional validado com SHA-256 `1e38c0826f219e4fab1cb151ac16b372a33a8e3e01f1418564c3dc23556d7bc8`. Falta executar o item 8 do `nss-deploy.sh` com o artefato exato e confirmar sua promoção atômica na stack descartável.
+A primeira tentativa do `DTB_2025.zip` retornou HTTP 503. A seguinte respondeu HTTP 200; 1.635.600 bytes foram baixados e o SHA-256 correspondeu ao manifesto (`d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27`). O item 8 do `nss-deploy.sh` promoveu esse artefato na stack descartável em 51 s. O item 7 confirmou catálogo ativo `ibge-dtb-2025`, ano 2025, status `VALIDATED`, com 5571 municípios. O refresh anterior pela API pública também havia validado catálogo nacional; não foi usado como substituto do DTB fixado.
 
 ## Tempos medidos e estimativa
 
@@ -165,6 +164,9 @@ duração individual, o tempo não é inventado.
 | Schema smoke do database, incluindo build da imagem | ~22 s |
 | Build inicial da imagem pipeline | ~55 s |
 | Build incremental das imagens no último `up` | ~38 s |
+| `nss-deploy.sh up`, pré-voo com manifesto final e estado já completado | ~8 s (etapas de build/serviços retomadas por checkpoint) |
+| `nss-deploy.sh` item 8, promoção DTB 2025 fixado | 51 s |
+| `nss-deploy.sh` item 7, confirmação de catálogo e CNES | 9 s |
 | CI pipeline, jobs unit/integration/compose | 1 min 2 s / 2 min 7 s / 2 min |
 | Primeiro CI pipeline, falha por variável sintética ausente | 17 s até bloqueio |
 | CNES limitado a 7 municípios | ~67 s |
@@ -179,12 +181,12 @@ manual e as esperas externas não têm telemetria horária confiável neste
 ambiente, portanto não são apresentadas como horas consumidas exatas.
 
 A janela inicial de **8–12 horas** foi recalculada após contabilizar os itens
-concluídos. Desde o início deste goal decorreram **2 h 12 min de parede**,
+concluídos. Desde o início deste goal decorreram **2 h 17 min de parede**,
 incluindo filas de CI; isso não equivale a esforço focado. Os tempos de máquina
 medidos acima são os registros objetivos por etapa. Não há telemetria de horas
 humanas focadas por atividade, portanto não foram estimadas como consumo real.
 
-Estimativa restante de esforço focado: **0,25–0,75 hora** para promover o DTB já baixado e com checksum verificado pelo item 8 do script, confirmar o catálogo ativo e registrar o resultado. O endpoint respondeu nesta repetição; não há espera externa pendente agora. Os gates
+Estimativa restante de esforço focado: **0,25–0,5 hora** para fechar o relatório, validar novamente os pins do manifesto e registrar os SHAs finais publicados. A promoção e o catálogo estão confirmados; não há espera externa pendente. Os gates
 Java, database e pipeline, integração de APIs, deployment descartável e
 documentação estão concluídos; não estão incluídos como trabalho restante. A
 espera externa pelo IBGE pode alongar o tempo de calendário sem aumentar o
@@ -194,6 +196,6 @@ Esta estimativa não inclui auditoria funcional do frontend, alteração do
 ambiente ativo, deployment em produção nem carga nacional de dados
 epidemiológicos.
 
-## Pendência antes de declarar pronto
+## Estado final
 
-1. Promover o DTB baixado pelo fluxo oficial do deployment e confirmar o catálogo ativo.
+Nenhuma etapa técnica da validação transversal permanece pendente. A auditoria funcional do frontend continua reservada para sessão posterior, conforme o escopo.
