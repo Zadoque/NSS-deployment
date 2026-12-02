@@ -20,14 +20,18 @@ execução. Não houve promoção em servidor.
 | Componente | Branch | Commit | Schema |
 |---|---|---|---|
 | NSS-database | `feat/national-coverage-validation` | `ce797a8d976f882ed8f54236e4d5554ad57ed5c2` | app `0010`, analytics `0005` |
-| NSS-pipeline | `feat/national-coverage-validation` | `6668e853c39643d74b2ec346499462238488856f` | consome analytics `0005` |
+| NSS-pipeline | `feat/national-coverage-validation` | `0b0853882847d333a8166d4812388bc6450b856e` | consome analytics `0005` |
 | Java | `feat/national-coverage-validation` | `e5eabb67f556835490f767765b2834cdd7fe4b42` | lê schemas publicados |
 | Deployment | `feat/national-coverage-validation` | `da0ee3b73fe0b9966b05e2d4ba73cd9079e4d9c8` | pins em `releases.yaml` |
 | Frontend | `feat/national-coverage-validation` | `7de3eb7d2e727d0cdc9cd6390f701d4d79a4f0b4` | build técnico apenas |
 
 O manifesto também fixa `ibge-dtb-2025`, ano 2025 e SHA-256
 `d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27`.
-Nenhuma referência flutuante foi introduzida.
+Nenhuma referência flutuante foi introduzida. O pin antigo
+`b3b49f6a3700d693d79eedf003eedb0517631c7f` está 13 commits atrás da branch
+nacional e não contém o contrato analytics `0005`; portanto não é compatível com
+este pipeline. A validação permaneceu em SHA imutável e os dois checkouts do CI
+foram alinhados a `ce797a8...`, sem mudar para uma branch flutuante.
 
 ## Validação real SINAN humana — RAIV, 2023
 
@@ -119,31 +123,33 @@ dados publicados.
 - Database no SHA final `ce797a8...`: run
   [46923615619](https://github.com/Zadoque/NSS-database/actions/runs/46923615619),
   sucesso.
-- Pipeline no SHA `6668e853...`: execução manual do workflow iniciada em
-  [46924268362](https://github.com/Zadoque/NSS-pipeline/actions/runs/46924268362);
-  estava `queued` no momento da redação e seu resultado deve ser registrado
-  antes de declarar o gate aprovado. O workflow agora faz checkout do database
-  no SHA final validado `ce797a8...` em ambos os jobs que constroem a imagem e
-  permite `workflow_dispatch`; jobs e critérios não foram alterados. O PR #34
-  segue draft. O teste local da suíte completa (811 aprovados) precedeu a
-  pequena correção de snapshot vazio; a tentativa local da regressão nova
-  falhou antes da coleta porque o Python do ambiente não carregou
-  `libstdc++.so.6`.
+- Pipeline no SHA `0b085388...`: workflow manual
+  [46924786786](https://github.com/Zadoque/NSS-pipeline/actions/runs/46924786786)
+  aprovado. Unitários: 776 aprovados, 36 selecionados fora do job, 1 warning.
+  Integração: 36 aprovados, 776 selecionados fora do job, 1 warning. O job de
+  Compose/preflight/build/observabilidade/migration/roles/backup/dashboards
+  também passou. A execução anterior
+  [46924268362](https://github.com/Zadoque/NSS-pipeline/actions/runs/46924268362)
+  falhou antes do preflight porque faltava a variável sintética
+  `VETERINARY_SOURCE_DATABASE_URL`; ela foi adicionada ao ambiente de CI e o
+  run final passou. Ambos os checkouts de database do workflow foram fixados
+  no commit imutável validado `ce797a8...`; também foi habilitado
+  `workflow_dispatch`, sem alteração dos jobs. O PR #34 segue draft. O teste
+  local da suíte completa (811 aprovados) precedeu a pequena correção de
+  snapshot vazio; a tentativa local da regressão nova falhou antes da coleta
+  porque o Python do ambiente não carregou `libstdc++.so.6`.
 
 O PR #1 do database e o PR #34 do pipeline continuam draft. Nenhum foi marcado
-pronto nem mergeado.
+pronto nem mergeado. O pin original de database `b3b49f6a3700d693d79eedf003eedb0517631c7f`
+não satisfazia o contrato analytics `0005` esperado pelo pipeline; os jobs CI
+agora usam o SHA imutável `ce797a8...`, que contém as migrations e a reconciliação
+de grants e cujo gate do database passou.
 
 ## Catálogo IBGE fixado
 
-O download do `DTB_2025.zip` no endpoint fixado falhou com HTTP 503, sem
-promover arquivo parcial. O caminho alternativo FTP também não estava
-acessível. Para permitir o teste isolado, foi executado o refresh oficial do
-pipeline pela API pública de localidades do IBGE. O catálogo nacional foi
-validado, SHA-256
-`1e38c0826f219e4fab1cb151ac16b372a33a8e3e01f1418564c3dc23556d7bc8`.
-Isso comprova o fallback oficial e o catálogo, mas não substitui a validação do
-artefato DTB e checksum do manifesto. Repetir a aquisição fixada quando o
-endpoint estiver disponível antes do deployment que dependa desse pacote.
+A primeira tentativa do `DTB_2025.zip` retornou HTTP 503. Na nova tentativa, o
+endpoint fixado respondeu HTTP 200; foram baixados 1.635.600 bytes e o
+SHA-256 calculado correspondeu ao manifesto: `d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27`. O refresh anterior pela API pública de localidades IBGE também produziu catálogo nacional validado com SHA-256 `1e38c0826f219e4fab1cb151ac16b372a33a8e3e01f1418564c3dc23556d7bc8`. Falta executar o item 8 do `nss-deploy.sh` com o artefato exato e confirmar sua promoção atômica na stack descartável.
 
 ## Tempos medidos e estimativa
 
@@ -159,6 +165,8 @@ duração individual, o tempo não é inventado.
 | Schema smoke do database, incluindo build da imagem | ~22 s |
 | Build inicial da imagem pipeline | ~55 s |
 | Build incremental das imagens no último `up` | ~38 s |
+| CI pipeline, jobs unit/integration/compose | 1 min 2 s / 2 min 7 s / 2 min |
+| Primeiro CI pipeline, falha por variável sintética ausente | 17 s até bloqueio |
 | CNES limitado a 7 municípios | ~67 s |
 | Publicações RAIV repetidas | ~8 s |
 | Duas publicações ESPORO | ~12 s |
@@ -170,29 +178,22 @@ resultados. As durações acima são o tempo de máquina verificável; a ativida
 manual e as esperas externas não têm telemetria horária confiável neste
 ambiente, portanto não são apresentadas como horas consumidas exatas.
 
-Estimativa restante: **8–12 horas de trabalho**, composta por:
+A janela inicial de **8–12 horas** foi recalculada após contabilizar os itens
+concluídos. Desde o início deste goal decorreram **2 h 12 min de parede**,
+incluindo filas de CI; isso não equivale a esforço focado. Os tempos de máquina
+medidos acima são os registros objetivos por etapa. Não há telemetria de horas
+humanas focadas por atividade, portanto não foram estimadas como consumo real.
 
-| Trabalho pendente | Estimativa |
-|---|---:|
-| Obter execução CI verde do pipeline no SHA final, investigar eventual falha e registrar evidência | 1–3 h |
-| Repetir download/validação do DTB fixado e confirmar checksum/catalog promotion | 0,5–2 h, sujeito à disponibilidade IBGE |
-| Fechar revisão e sincronização das versões publicadas; registrar aprovação dos gates individuais restantes | 1–2 h |
-| Consolidar documentação/runbook de deployment e checagem dos quatro pins | 1–2 h |
-| Reserva para falhas ambientais e repetição apenas de gates afetados | 1,5–3 h |
-| **Total** | **5–12 h** |
+Estimativa restante de esforço focado: **0,25–0,75 hora** para promover o DTB já baixado e com checksum verificado pelo item 8 do script, confirmar o catálogo ativo e registrar o resultado. O endpoint respondeu nesta repetição; não há espera externa pendente agora. Os gates
+Java, database e pipeline, integração de APIs, deployment descartável e
+documentação estão concluídos; não estão incluídos como trabalho restante. A
+espera externa pelo IBGE pode alongar o tempo de calendário sem aumentar o
+esforço de execução. Não se repetirão testes aprovados sem mudança correspondente.
 
-O intervalo operacional comunicado como **8–12 h** usa a parte superior da
-estimativa por depender do CI externo e da disponibilidade IBGE. O limite
-inferior aritmético das tarefas conhecidas é 5 horas; não inclui o tempo
-imprevisível de fila/indisponibilidade externa. Esta estimativa não inclui
-auditoria funcional do frontend, alteração do ambiente ativo, deployment em
-produção nem carregamento nacional de dados epidemiológicos.
+Esta estimativa não inclui auditoria funcional do frontend, alteração do
+ambiente ativo, deployment em produção nem carga nacional de dados
+epidemiológicos.
 
-## Pendências antes de declarar pronto
+## Pendência antes de declarar pronto
 
-1. Aguardar e inspecionar o run de GitHub Actions #46924268362 no SHA `6668e85`.
-2. Validar o asset DTB 2025 e seu checksum fixado quando o endpoint voltar.
-3. Registrar a decisão sobre os PRs draft e sincronizar a release final após os
-gates correspondentes.
-4. Manter a validação funcional do frontend para sessão separada; nesta etapa
-   houve somente build e inicialização técnica.
+1. Promover o DTB baixado pelo fluxo oficial do deployment e confirmar o catálogo ativo.
