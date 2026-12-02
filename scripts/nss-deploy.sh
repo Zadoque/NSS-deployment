@@ -210,7 +210,7 @@ start_java() {
   step 'health Redis de limites' docker compose exec -T redis-rate-limit redis-cli ping
   step 'health Redis de analytics' docker compose exec -T redis-analytics redis-cli ping
   step 'schema central NSS' docker compose run --rm migrate
-  step 'contrato entre consumers e schema NSS' NSS_ENV_FILE="$ENV_FILE" NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/schema-contract-test.sh
+  step 'contrato entre consumers e schema NSS' env NSS_ENV_FILE="$ENV_FILE" NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/schema-contract-test.sh
   step 'Java'  docker compose up -d java
   step 'health Java' bash -c '
     container=$(docker compose ps -q java)
