@@ -99,7 +99,7 @@ step() {
   log "INÍCIO: ${name}"
   local output_file pid elapsed
   output_file=$(mktemp "${TMPDIR:-/tmp}/nss-deploy-step.XXXXXX")
-  "$@" >"$output_file" 2>&1 &
+  "$@" </dev/null >"$output_file" 2>&1 &
   pid=$!
   while kill -0 "$pid" 2>/dev/null; do
     elapsed=$(( $(date +%s) - started ))
@@ -363,7 +363,7 @@ run_sinan_with_progress() {
   started=$(date +%s)
   log "INÍCIO: atualização SINAN (${diseases}/${years})"
   docker compose --profile jobs run --rm --entrypoint python pipeline \
-    -m app.pipeline.update_sinan "$@" >"$output_file" 2>&1 &
+    -m app.pipeline.update_sinan "$@" </dev/null >"$output_file" 2>&1 &
   pid=$!
   trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$output_file"; exit 130' INT TERM
   while kill -0 "$pid" 2>/dev/null; do
@@ -391,7 +391,7 @@ finished = [entry.get("status") if current(entry) else None for entry in entries
 done = sum(status in {"UPDATED", "UNCHANGED", "UNAVAILABLE", "FAILED"} for status in finished)
 failed = sum(status in {"FAILED", "UNAVAILABLE"} for status in finished)
 print(f"{len(keys)}\t{done}\t{failed}\t{done == len(keys)}")' \
-      2>/dev/null || true)
+      </dev/null 2>/dev/null || true)
     IFS=$'\t' read -r total completed failed status <<<"$snapshot"
     total=${total:-0}; completed=${completed:-0}; failed=${failed:-0}
     recent=$(tail -n 100 "$output_file" 2>/dev/null || true)
@@ -516,7 +516,7 @@ run_serving_with_progress() {
       docker compose --profile jobs run --rm --entrypoint python pipeline \
         -m app.pipeline.run_load --disease "$disease" --year "$year" \
         --catalog-root /data/reference/ibge --all-brazil \
-        --cnes-batch-id "$cnes_batch" >"$output_file" 2>&1 &
+        --cnes-batch-id "$cnes_batch" </dev/null >"$output_file" 2>&1 &
       pid=$!
       trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$output_file"; exit 130' INT TERM
       while kill -0 "$pid" 2>/dev/null; do
@@ -644,13 +644,13 @@ run_cnes_with_progress() {
     --all-brazil \
     --workers "${workers}" \
     --continue-on-error \
-    --checkpoint "/data/checkpoints/${checkpoint}" >"$output_file" 2>&1 &
+    --checkpoint "/data/checkpoints/${checkpoint}" </dev/null >"$output_file" 2>&1 &
   pid=$!
   trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; rm -f "$output_file"; exit 130' INT TERM
   while kill -0 "$pid" 2>/dev/null; do
     snapshot=$(docker compose --profile jobs run --rm --no-deps --entrypoint python pipeline -c \
       "from pathlib import Path; import json; p=Path('/data/checkpoints/${checkpoint}'); d=json.loads(p.read_text()) if p.exists() else {}; done=len(d.get('completed',{}))+len(d.get('failed',{})); total=len(d.get('municipios',[])); print(f'{total}\\t{len(d.get(\"completed\",{}))}\\t{len(d.get(\"failed\",{}))}\\t{d.get(\"status\",\"STARTING\")}')" \
-      2>/dev/null || true)
+      </dev/null 2>/dev/null || true)
     IFS=$'\t' read -r total completed failed status <<<"$snapshot"
     total=${total:-0}; completed=${completed:-0}; failed=${failed:-0}; status=${status:-STARTING}
     if ((total > 0)); then
