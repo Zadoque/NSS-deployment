@@ -17,7 +17,7 @@ database:
   branch: feat/national-coverage-validation
   commit: 53df081ebd70174e8e4648ea9bcae6405fb28636
 schema:
-  app: "002"
+  app: "003"
   analytics: "001"
 ibge:
   catalogId: ibge-dtb-2025

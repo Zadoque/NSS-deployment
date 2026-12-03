@@ -1227,6 +1227,11 @@ paths:
       - ANALISTA_DADOS
       - CHEFE_GERAL
   /api/v1/posts:
+    get:
+      tags: [Editorial]
+      operationId: GET_api_v1_posts
+      responses:
+        '200': {description: Implementação Java}
     post:
       tags:
       - Editorial
@@ -1265,6 +1270,11 @@ paths:
       - ESCRITOR
       - ESCRITOR_CHEFE
   /api/v1/posts/{postId}:
+    get:
+      tags: [Editorial]
+      operationId: GET_api_v1_posts_postId
+      responses:
+        '200': {description: Implementação Java}
     patch:
       tags:
       - Editorial
@@ -2922,6 +2932,18 @@ paths:
         '404': {$ref: '#/components/responses/Error404'}
       security:
       - BearerJWT: []
+  /api/v1/media/{assetId}:
+    get:
+      tags: [Editorial]
+      operationId: GET_api_v1_media_assetId
+      responses:
+        '200': {description: Implementação Java}
+  /api/v1/animal/notifications/{notificationId}/review:
+    post:
+      tags: [Veterinária]
+      operationId: POST_api_v1_animal_notifications_notificationId_review
+      responses:
+        '200': {description: Implementação Java}
 components:
   securitySchemes:
     BearerJWT:
@@ -3235,6 +3257,9 @@ components:
         breedName: *id004
         mixedBreed:
           type: boolean
+        notificationMunicipalityIbge:
+          type: string
+          pattern: '^[0-9]{7}$'
         residenceMunicipalityIbge:
           type: string
           pattern: ^[0-9]{7}$

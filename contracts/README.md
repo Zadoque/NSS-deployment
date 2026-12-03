@@ -2,7 +2,7 @@
 
 A RFC NSS v1.7 em `../RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md` é o oráculo funcional. O único contrato HTTP consolidado vigente é [`openapi-nss-v1.7.yaml`](openapi-nss-v1.7.yaml); a versão do documento é 1.7 e o namespace HTTP continua `/api/v1`.
 
-O documento v1.7 preserva a base OpenAPI herdada da RFC v1.6 e aplica os ajustes expressos pela v1.7. A cópia [histórica v1.6](historical/openapi-nss-v1.6-rfc.yaml) é imutável como referência. O [inventário do backend Java](comparison/openapi-nss-v1.7-backend-inventory.yaml) descreve implementação para comparação; não é fonte normativa nem autoriza mudanças no contrato.
+O documento v1.7 preserva a base OpenAPI herdada da RFC v1.6 e aplica os ajustes expressos pela v1.7 e pelo plano de prontidão aprovado. A cópia [histórica v1.6](historical/openapi-nss-v1.6-rfc.yaml) é imutável como referência. O [inventário do backend Java](comparison/openapi-nss-v1.7-backend-inventory.yaml) é um snapshot comparativo mantido manualmente; não é fonte normativa, não comprova paridade de DTOs ou comportamento e não substitui a verificação do OpenAPI gerado pelo Java e dos testes de integração.
 
 ## Documentos por domínio e tags OpenAPI
 

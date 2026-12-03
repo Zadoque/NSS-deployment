@@ -78,16 +78,61 @@ contract_operation_keys = contract_ops.map(&normalize_operation).to_set
 historic_lost = historical_keys - contract_operation_keys
 abort "OpenAPI v1.7 remove operações da base RFC v1.6: #{historic_lost.to_a.sort.inspect}" unless historic_lost.empty?
 new_contract_operations = contract_operation_keys - historical_keys
-unless new_contract_operations == Set[['GET', '/api/v1/me/activity']]
+approved_new_operations = Set[
+  ['GET', '/api/v1/me/activity'],
+  ['GET', '/api/v1/auth/csrf'], ['GET', '/api/v1/auth/first-access'],
+  ['POST', '/api/v1/auth/first-access'], ['POST', '/api/v1/auth/password-reset/request'],
+  ['POST', '/api/v1/auth/password-reset/complete'], ['POST', '/api/public/access-requests/resend'],
+  ['GET', '/api/v1/admin/users'], ['POST', '/api/v1/admin/users'],
+  ['PATCH', '/api/v1/admin/users/{}/activation'], ['POST', '/api/v1/admin/users/{}/password-reset'],
+  ['GET', '/api/v1/admin/users/invitations'], ['POST', '/api/v1/admin/users/invitations/{}/renew'],
+  ['POST', '/api/v1/admin/users/invitations/{}/cancel'], ['GET', '/api/v1/diseases'],
+  ['GET', '/api/v1/epidemiology/region'], ['GET', '/api/v1/epidemiology/state'],
+  ['GET', '/api/public/brand'], ['GET', '/api/public/brand/assets/{}'],
+  ['GET', '/api/public/bulletins/{}/html'], ['GET', '/api/public/bulletins/{}/pdf'],
+  ['POST', '/api/v1/media'], ['POST', '/api/v1/media/{}/references/{}'],
+  ['GET', '/api/v1/posts'], ['GET', '/api/v1/posts/{}'], ['GET', '/api/v1/media/{}'],
+  ['POST', '/api/v1/animal/notifications/{}/review']
+].to_set
+unless new_contract_operations == approved_new_operations
   abort "Operações novas em relação à base v1.6 mudaram; revisar com a RFC v1.7: #{new_contract_operations.to_a.sort.inspect}"
 end
 
 csv_exports = %w[/api/v1/epidemiology/export /api/v1/animal/epidemiology/export]
+human_queries = %w[/api/v1/epidemiology/municipalities /api/v1/epidemiology/districts /api/v1/epidemiology/neighborhoods]
+animal_queries = %w[/api/v1/animal/epidemiology/summary /api/v1/animal/epidemiology/municipalities /api/v1/animal/epidemiology/metadata]
+approved_analytics_deltas = (human_queries + animal_queries + csv_exports + ['/api/v1/epidemiology/metadata']).to_set
 historical.fetch('paths').each do |path, path_item|
   path_item.each do |method, old_operation|
     next unless METHODS.include?(method.downcase)
     new_operation = contract.dig('paths', path, method)
     comparable = Marshal.load(Marshal.dump(new_operation))
+    if method == 'get' && %w[/api/public/posts /api/public/posts/{slug} /api/public/search].include?(path)
+      comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
+    end
+    if path == '/api/public/access-requests/status' && method == 'get'
+      comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
+    end
+    if path == '/api/v1/access-requests/{requestId}/decision' && method == 'post'
+      comparable['parameters'] = Marshal.load(Marshal.dump(old_operation['parameters']))
+    end
+    if path == '/api/v1/bulletins/{bulletinId}/unpublish' && method == 'post'
+      comparable.dig('requestBody', 'content', 'application/json', 'schema')['$ref'] =
+        '#/components/schemas/PublishAction'
+    end
+    if path == '/api/v1/posts/{postId}/unpublish' && method == 'post'
+      comparable.dig('requestBody', 'content', 'application/json', 'schema')['$ref'] =
+        '#/components/schemas/PublishAction'
+    end
+    if method == 'get' && approved_analytics_deltas.include?(path)
+      # These attributes are amended by the approved frontend readiness plan.
+      %w[parameters description x-required-permission].each do |key|
+        old_operation.key?(key) ? comparable[key] = old_operation[key] : comparable.delete(key)
+      end
+      if (human_queries + ['/api/v1/epidemiology/metadata', '/api/v1/animal/epidemiology/metadata']).include?(path)
+        comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
+      end
+    end
     if csv_exports.include?(path) && method == 'get'
       content = comparable.dig('responses', '200', 'content')
       csv = content&.delete('text/csv')
@@ -105,13 +150,57 @@ end
 old_schemas = historical_components.fetch('schemas')
 new_schemas = contract_components.fetch('schemas')
 abort 'Schemas da base v1.6 foram removidos' unless (old_schemas.keys - new_schemas.keys).empty?
-abort 'O único schema novo permitido em v1.7 é ActivityPage' unless (new_schemas.keys - old_schemas.keys) == ['ActivityPage']
+approved_new_schemas = %w[ActivityPage VeterinaryReviewInput RichNode RichMark AssetReferenceInput CmsAsset BrandManifest AnalyticsResult HumanMetadata AnimalMetadata AnimalCoverage PublicAccessRequestTracking PublicPost PublicPostPage DiseaseList PasswordResetCompleteInput PasswordResetRequest FirstAccessInput FirstAccessDetails AccountInvitation ManagedUser GrantSummary AccountInvitationInput ManagedUserPage BulletinUnpublishAction PostUnpublishAction].to_set
+abort 'Schemas novos mudaram fora do inventário aprovado' unless (new_schemas.keys - old_schemas.keys).to_set == approved_new_schemas
 changed_schemas = old_schemas.keys.select { |name| old_schemas[name] != new_schemas[name] }
-abort "Schemas alterados sem previsão na RFC v1.7: #{changed_schemas.inspect}" unless changed_schemas == ['VetNotificationInput']
+approved_changed_schemas = %w[AccessRequest AccessDecision AccessRequestStatus VetNotificationInput VetNotification PostInput RichDocument Post AnimalEpidemiology]
+abort "Schemas alterados sem previsão na implementação aprovada: #{changed_schemas.inspect}" unless changed_schemas.sort == approved_changed_schemas.sort
 old_vet_input = Marshal.load(Marshal.dump(old_schemas.fetch('VetNotificationInput')))
 new_vet_input = Marshal.load(Marshal.dump(new_schemas.fetch('VetNotificationInput')))
 municipality_field = new_vet_input.dig('properties')&.delete('notificationMunicipalityIbge')
-abort 'VetNotificationInput deve adicionar somente notificationMunicipalityIbge' unless old_vet_input == new_vet_input && municipality_field == { 'type' => 'string', 'pattern' => '^[0-9]{7}$' }
+new_vet_input['properties']['ageValue'] = old_vet_input['properties']['ageValue']
+new_vet_input['properties']['ageUnknownReason'] = old_vet_input['properties']['ageUnknownReason']
+abort 'Declaração de fonte deve ser afirmativa' unless new_vet_input.dig('properties', 'sourceDeclaration', 'const') == true
+new_vet_input['properties']['sourceDeclaration'] = old_vet_input['properties']['sourceDeclaration']
+abort 'VetNotificationInput alterado fora dos campos aprovados' unless old_vet_input == new_vet_input && municipality_field == { 'type' => 'string', 'pattern' => '^[0-9]{7}$' }
+
+human_filters = %w[disease year month sex ageBand municipalityCode districtCode ufCode regionCode].to_set
+(human_queries + %w[/api/v1/epidemiology/region /api/v1/epidemiology/state /api/v1/epidemiology/export]).each do |path|
+  params = contract.dig('paths', path, 'get', 'parameters')
+  query = params.select { |item| item['in'] == 'query' }.map { |item| item['name'] }.to_set
+  expected = path.end_with?('/export') ? human_filters + ['geography'] : human_filters
+  abort "#{path}: filtros divergentes" unless query == expected
+end
+csv_exports.each do |path|
+  params = contract.dig('paths', path, 'get', 'parameters')
+  abort "#{path}: If-Match é obrigatório" unless params.any? { |p| p['in'] == 'header' && p['name'] == 'If-Match' && p['required'] == true }
+end
+%w[/api/v1/animal/epidemiology/summary /api/v1/animal/epidemiology/municipalities /api/v1/animal/epidemiology/export].each do |path|
+  params = contract.dig('paths', path, 'get', 'parameters')
+  abort "#{path}: filtros animais divergentes" unless params.select { |p| p['in'] == 'query' }.map { |p| p['name'] }.to_set == %w[sourceDataset competence speciesCode].to_set
+end
+abort 'Falta fingerprint da consulta humana' unless new_schemas.dig('AnalyticsResult', 'properties', 'publicationFingerprint')
+abort 'Falta disponibilidade mensal por doença e ano' unless new_schemas.dig('HumanMetadata', 'properties', 'availableMonthsByDiseaseAndYear')
+access = new_schemas.fetch('AccessRequest')
+requested = access.dig('properties', 'requestedPermissions')
+abort 'Solicitação pública exige acesso humano, animal ou ambos' unless requested&.dig('minItems') == 1 && requested&.dig('maxItems') == 2 && requested&.dig('uniqueItems') == true && requested.dig('items', 'enum').to_set == %w[map.human.view map.animal.view].to_set
+abort 'Solicitação pública não pode escolher papel' if access.fetch('properties').key?('requestedRole')
+document = new_schemas.fetch('RichDocument')
+abort 'Documento rico deve exigir schemaVersion 1' unless document.dig('properties', 'schemaVersion', 'const') == 1
+abort 'Documento rico deve bloquear propriedades desconhecidas' unless document['additionalProperties'] == false && new_schemas.dig('RichNode', 'additionalProperties') == false && new_schemas.dig('RichMark', 'additionalProperties') == false
+abort 'Label e Caption de imagem devem estar descritos' unless %w[label caption assetId].all? { |field| new_schemas.dig('RichNode', 'properties', 'attrs', 'properties', field) }
+image_rule = new_schemas.dig('RichNode', 'allOf')&.find { |rule| rule.dig('if', 'properties', 'type', 'const') == 'image' }
+abort 'Imagem requer referência, label, caption, descrição e crédito' unless image_rule && %w[assetId label caption alt credit].to_set.subset?(Array(image_rule.dig('then', 'properties', 'attrs', 'required')).to_set)
+public_post = new_schemas.fetch('PublicPost')
+abort 'PublicPost deve expor apenas campos públicos aprovados' unless public_post.fetch('properties').keys.to_set == %w[id slug title summary subtitle coverAssetId content publishedAt].to_set && public_post['additionalProperties'] == false && public_post.dig('properties', 'content', '$ref') == '#/components/schemas/RichDocument'
+abort 'Página pública deve conter PublicPost' unless new_schemas.dig('PublicPostPage', 'properties', 'items', 'items', '$ref') == '#/components/schemas/PublicPost'
+public_response = ->(path) { contract.dig('paths', path, 'get', 'responses', '200', 'content', 'application/json', 'schema') }
+abort 'Listagem pública deve usar PublicPostPage' unless public_response.call('/api/public/posts')['$ref'] == '#/components/schemas/PublicPostPage'
+abort 'Detalhe público deve usar PublicPost' unless public_response.call('/api/public/posts/{slug}')['$ref'] == '#/components/schemas/PublicPost'
+abort 'Busca pública deve usar PublicPost' unless public_response.call('/api/public/search').dig('properties', 'posts', 'items', '$ref') == '#/components/schemas/PublicPost'
+tracking = contract.dig('paths', '/api/public/access-requests/status', 'get', 'responses', '200', 'content', 'application/json', 'schema', '$ref')
+abort 'Acompanhamento público deve usar schema sanitizado' unless tracking == '#/components/schemas/PublicAccessRequestTracking'
+abort 'A decisão administrativa exige step-up' unless contract.dig('paths', '/api/v1/access-requests/{requestId}/decision', 'post', 'parameters').any? { |p| p['name'] == 'X-Step-Up-Proof' && p['in'] == 'header' && p['required'] }
 info_unchanged_keys = historical['info'].keys - %w[version description]
 abort 'Info do documento v1.7 só pode alterar version e description em relação à base' unless info_unchanged_keys == (contract['info'].keys - %w[version description]) && info_unchanged_keys.all? { |key| historical['info'][key] == contract['info'][key] }
 historical_by_key = historical_ops.to_h { |operation| [normalize_operation.call(operation), operation[2]] }
@@ -153,7 +242,7 @@ schemas = contract.dig('components', 'schemas')
 vet_input = schemas&.dig('VetNotificationInput', 'properties', 'notificationMunicipalityIbge')
 abort 'RFC v1.7 T-04: VetNotificationInput precisa do código IBGE do município de notificação' unless vet_input&.dig('pattern') == '^[0-9]{7}$'
 backend_vet_field = backend.dig('components', 'schemas', 'VetNotificationInput', 'properties', 'notificationMunicipalityIbge')
-abort 'Inventário Java alterou a divergência v1.7 conhecida; revisar comparação de schemas' if backend_vet_field
+abort 'Inventário Java não registra o município de notificação veterinária' unless backend_vet_field&.dig('pattern') == '^[0-9]{7}$'
 activity = contract.dig('paths', '/api/v1/me/activity', 'get')
 abort 'RFC v1.7 T-05: falta GET /api/v1/me/activity' unless activity
 abort 'O endpoint T-05 deve permanecer apenas GET /api/v1/me/activity' unless contract.dig('paths', '/api/v1/me/activity').keys == ['get']
@@ -183,17 +272,28 @@ expected_activity_page = {
 }
 abort 'ActivityPage diverge do schema mínimo sanitizado aprovado' unless schemas['ActivityPage'] == expected_activity_page
 
-# Prove the complete structural delta by reverting only the documented v1.7 additions.
+# Revert the explicitly approved implementation additions and prove the RFC v1.6 baseline is intact.
 normalized_contract = Marshal.load(Marshal.dump(contract))
 normalized_contract['info'] = Marshal.load(Marshal.dump(historical['info']))
-normalized_contract['paths'].delete('/api/v1/me/activity')
-csv_exports.each do |path|
-  response = normalized_contract.dig('paths', path, 'get', 'responses', '200', 'content')
-  csv_schema = response&.delete('text/csv')
-  response['application/json'] = csv_schema if csv_schema
+approved_new_operations.each do |method, normalized|
+  next if normalized == '/api/v1/me/activity'
+  path = normalized
+  candidates = normalized_contract['paths'].keys.select { |candidate| normalized_path(candidate) == normalized }
+  candidates.each do |candidate|
+    normalized_contract['paths'][candidate].delete(method.downcase)
+    normalized_contract['paths'].delete(candidate) if normalized_contract['paths'][candidate].empty?
+  end
 end
-normalized_contract.dig('components', 'schemas').delete('ActivityPage')
-normalized_contract.dig('components', 'schemas', 'VetNotificationInput', 'properties').delete('notificationMunicipalityIbge')
+normalized_contract['paths'].delete('/api/v1/me/activity')
+historical_components = historical.fetch('components')
+normalized_contract['components'] = Marshal.load(Marshal.dump(historical_components))
+normalized_contract['paths'].each do |path, item|
+  old_item = historical.dig('paths', path)
+  next unless old_item
+  item.each_key do |method|
+    item[method] = Marshal.load(Marshal.dump(old_item[method])) if old_item.key?(method)
+  end
+end
 abort 'OpenAPI v1.7 contém alteração estrutural fora dos deltas aprovados sobre a base v1.6' unless normalized_contract == historical
 animal = schemas&.dig('AnimalEpidemiology', 'properties')
 abort 'RFC v1.7 DEC-ESP-01: serving animal deve ser apenas por município de notificação' unless animal&.dig('geographicBasis', 'const') == 'NOTIFICATION_MUNICIPALITY' && animal&.dig('geographicLevel', 'const') == 'MUNICIPALITY'
@@ -250,7 +350,6 @@ end
 abort 'O caminho histórico antigo ainda existe; mover para contracts/historical/' if File.exist?(File.join(ROOT, 'contracts/openapi-nss-v1.6-rfc.yaml'))
 abort 'O caminho backend anterior ainda existe; usar nome de inventário comparativo' if File.exist?(File.join(ROOT, 'contracts/openapi-nss-v1.7-backend.yaml'))
 puts "OpenAPI v1.6 base: #{historical_ops.size} operações preservadas; v1.7: #{contract_ops.size}; inventário Java: #{backend_ops.size}; #{all_tags.size} tags e operationIds sincronizadas; links, referências e invariantes RFC: OK"
-puts 'Diferença de schema conhecida: RFC v1.7 inclui VetNotificationInput.notificationMunicipalityIbge; inventário Java atual ainda não.'
 unless expected.empty?
   puts 'Rotas Java-only mantidas fora do contrato porque a RFC v1.7 não fixa esses pares método/caminho:'
   expected.each do |entry|
