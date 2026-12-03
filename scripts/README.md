@@ -113,6 +113,12 @@ No Gmail, basta ativar a autenticação de dois fatores na conta Google e gerar
 uma senha de app nas configurações de segurança. Use o e-mail da conta como
 `MAIL_USERNAME`/`MAIL_FROM` e a senha de app como `MAIL_PASSWORD`.
 
+O Compose oferece Mailpit no perfil `smtp-test`, que não inicia na instalação
+normal. Em uma stack descartável, use `MAIL_HOST=mailpit`, SMTP porta `1025`,
+sem auth/STARTTLS, e inicie somente `docker compose --profile smtp-test up -d
+mailpit`. A interface fica em `http://127.0.0.1:${NSS_MAILPIT_HTTP_PORT:-18025}`;
+as portas são vinculadas ao loopback.
+
 ## Uso
 
 ```bash
@@ -230,6 +236,14 @@ export NSS_PIPELINE_REPO=/srv/nss/pipeline
 ```
 
 ## Manifesto de release
+
+Para instalação em host único sem registry, configure no arquivo externo de
+ambiente `NSS_IMAGE_MODE=local-build`, `NSS_PIPELINE_IMAGE_MODE=local-build`,
+`NSS_DATABASE_IMAGE=nss-database:003`, `NSS_JAVA_IMAGE=nss-java:local`,
+`NSS_FRONTEND_IMAGE=nss-frontend:local` e
+`NSS_PIPELINE_IMAGE=nss-pipeline:local`. O script constrói essas imagens a
+partir dos commits fixados em `releases.yaml`. Em produção com registry, mantenha
+`digest` e use os quatro digests imutáveis.
 
 ### Registry local opcional
 

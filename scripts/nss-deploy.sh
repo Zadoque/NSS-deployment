@@ -69,13 +69,22 @@ require_env() {
     NSS_APP_MIGRATOR_USER NSS_APP_MIGRATOR_PASSWORD \
     NSS_ANALYTICS_READER_USER NSS_ANALYTICS_READER_PASSWORD \
     NSS_ANALYTICS_WRITER_USER NSS_ANALYTICS_WRITER_PASSWORD \
-    JWT_SECRET GRAFANA_ADMIN_PASSWORD; do
+    JWT_SECRET GRAFANA_ADMIN_PASSWORD URL_TOKEN_SENDER_SCHEME URL_TOKEN_SENDER; do
     [[ -n "${!name:-}" ]] || missing+=("${name}")
   done
   ((${#missing[@]} == 0)) || die "variáveis ausentes em ${ENV_FILE}: ${missing[*]}"
   local placeholders
-  placeholders=$(grep -E '(^|=)(CHANGE_ME|change-me-before-deploy|<[^>]+>)($|\s*$)' "$ENV_FILE" || true)
+  placeholders=$(grep -E '(^|=)(CHANGE_ME[^[:space:]]*|change-me-before-deploy|<[^>]+>)([[:space:]]*$|$)' "$ENV_FILE" || true)
   [[ -z "$placeholders" ]] || die "valores placeholder ainda existem em ${ENV_FILE}; substitua-os antes do deploy"
+  [[ "$URL_TOKEN_SENDER_SCHEME" == https ]] || die 'URL_TOKEN_SENDER_SCHEME deve ser https no deployment integrado'
+  [[ ! "$URL_TOKEN_SENDER" =~ ^(localhost|127\.0\.0\.1)(:|$) ]] || die 'URL_TOKEN_SENDER não pode apontar para localhost'
+  if [[ "${NSS_IMAGE_MODE:-digest}" == digest ]]; then
+    [[ "${NSS_OUTBOX_ENABLED:-false}" == true ]] || die 'NSS_OUTBOX_ENABLED deve ser true na release de produção'
+    [[ "${MAIL_SMTP_AUTH:-false}" == true && "${MAIL_SMTP_STARTTLS:-false}" == true && "${MAIL_SMTP_STARTTLS_REQUIRED:-false}" == true ]] || die 'SMTP de produção deve exigir autenticação e STARTTLS'
+    for name in NSS_OUTBOX_PAYLOAD_SECRET MAIL_HOST MAIL_PORT MAIL_USERNAME MAIL_PASSWORD MAIL_FROM; do
+      [[ -n "${!name:-}" ]] || die "${name} é obrigatório na release de produção"
+    done
+  fi
   local jwt_decoded_bytes
   jwt_decoded_bytes=$(printf '%s' "$JWT_SECRET" | base64 --decode 2>/dev/null | wc -c) || \
     die 'JWT_SECRET deve ser Base64 válido; gere-o com: openssl rand -base64 64'
@@ -167,7 +176,7 @@ build_images() {
     local-build)
       [[ "${NSS_PIPELINE_IMAGE_MODE:-local-build}" == local-build ]] ||
         die 'NSS_PIPELINE_IMAGE_MODE deve ser local-build quando NSS_IMAGE_MODE=local-build'
-      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:002}" "$REPO_DATABASE"
+      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:003}" "$REPO_DATABASE"
       step 'imagem Java' docker build -t "${NSS_JAVA_IMAGE:-nss-java:local}" "$REPO_JAVA"
       step 'imagem frontend' docker build --build-arg VITE_USE_MOCKS=false --build-arg VITE_API_BASE_URL= -t "${NSS_FRONTEND_IMAGE:-nss-frontend:local}" "$REPO_FRONTEND"
       step 'imagem pipeline' docker build -t "${NSS_PIPELINE_IMAGE:-nss-pipeline:local}" "$REPO_PIPELINE"
@@ -204,6 +213,57 @@ start_database() {
   step 'auditar roles PostgreSQL' docker compose exec -T db psql -U "${POSTGRES_ADMIN_USER}" -d "${POSTGRES_DB}" -v ON_ERROR_STOP=1 -c "SELECT rolname FROM pg_roles WHERE rolname IN ('${NSS_APP_RUNTIME_USER}','${NSS_APP_MIGRATOR_USER}','${NSS_ANALYTICS_READER_USER}','${NSS_ANALYTICS_WRITER_USER}') ORDER BY rolname;"
 }
 
+migrate_legacy_java_assets() {
+  local previous staging pair name destination mounted contents java_container caddy_container copy_error
+  local -a staged_names=()
+  previous=$(docker compose ps -aq java | tail -n 1)
+  [[ -n "$previous" ]] || { log 'Sem container Java anterior; volumes de arquivos serão inicializados vazios.'; return 0; }
+  staging=$(mktemp -d "${TMPDIR:-/tmp}/nss-java-assets.XXXXXX")
+  for pair in 'cms-assets:/data/cms-assets' 'municipal-uploads:/data/municipal-uploads' 'institutional-assets:/data/institutional-assets'; do
+    name=${pair%%:*}; destination=${pair#*:}
+    mounted=$(docker inspect --format "{{range .Mounts}}{{if eq .Destination \"${destination}\"}}yes{{end}}{{end}}" "$previous")
+    [[ "$mounted" == yes ]] && continue
+    mkdir -p "$staging/$name"
+    if ! copy_error=$(docker cp "$previous:$destination/." "$staging/$name/" 2>&1); then
+      if [[ "$copy_error" == *"Could not find the file"* ]]; then rmdir "$staging/$name"; continue; fi
+      printf '%s\n' "$copy_error" >&2
+      log "Não foi possível ler ${destination}; arquivos originais preservados no container ${previous}."
+      return 1
+    fi
+    contents=$(find "$staging/$name" -mindepth 1 -print -quit)
+    if [[ -n "$contents" ]]; then staged_names+=("$name"); else rmdir "$staging/$name"; fi
+  done
+  if ((${#staged_names[@]} == 0)); then
+    rmdir "$staging"
+    log 'Container Java anterior sem arquivos legados fora de volumes persistentes.'
+    return 0
+  fi
+
+  log "Migrando arquivos Java existentes antes da recriação: ${staged_names[*]}"
+  caddy_container=$(docker compose ps -q caddy)
+  [[ -z "$caddy_container" ]] || docker compose stop caddy
+  docker compose stop java
+  if ! docker compose up -d java; then
+    [[ -z "$caddy_container" ]] || docker compose start caddy || true
+    log "Migração preservada em ${staging}; corrija o serviço e retome sem apagar esse diretório."
+    return 1
+  fi
+  java_container=$(docker compose ps -q java)
+  for name in "${staged_names[@]}"; do
+    case "$name" in
+      cms-assets) destination=/data/cms-assets ;;
+      municipal-uploads) destination=/data/municipal-uploads ;;
+      institutional-assets) destination=/data/institutional-assets ;;
+    esac
+    docker cp "$staging/$name/." "$java_container:$destination/"
+    docker exec --user 0 "$java_container" chown -R nss:nss "$destination"
+    docker exec "$java_container" test -w "$destination"
+  done
+  [[ -z "$caddy_container" ]] || docker compose start caddy
+  rm -rf "$staging"
+  log 'Arquivos existentes preservados nos volumes persistentes com permissões do usuário nss.'
+}
+
 start_java() {
   step 'Redis persistente' docker compose up -d redis redis-rate-limit redis-analytics
   step 'health Redis' docker compose exec -T redis redis-cli ping
@@ -211,6 +271,7 @@ start_java() {
   step 'health Redis de analytics' docker compose exec -T redis-analytics redis-cli ping
   step 'schema central NSS' docker compose run --rm migrate
   step 'contrato entre consumers e schema NSS' env NSS_ENV_FILE="$ENV_FILE" NSS_RELEASE_MANIFEST="$RELEASE_MANIFEST" scripts/schema-contract-test.sh
+  migrate_legacy_java_assets
   step 'Java'  docker compose up -d java
   step 'health Java' bash -c '
     container=$(docker compose ps -q java)

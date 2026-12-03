@@ -36,6 +36,39 @@ docker compose up -d db
 docker compose exec -T db pg_dump -U "$POSTGRES_ADMIN_USER" -d "$POSTGRES_DB" -Fc > nss-before-v1.dump
 ```
 
+Os arquivos Java ficam em volumes Docker persistentes: `cms_assets`,
+`municipal_uploads` e `institutional_assets`. A imagem prepara os diretórios
+com o usuário não-root `nss` antes do primeiro mount. Inclua os três volumes
+nos backups regulares e teste a restauração junto com a restauração do banco.
+Nunca use `docker compose down -v` para recriar serviços.
+
+Antes de substituir um Java antigo, `nss-deploy.sh` copia os arquivos desses
+diretórios que ainda estejam no filesystem do container para os novos volumes,
+e só então conclui a recriação. Se a cópia falhar, o script para antes de
+retomar o tráfego e preserva a cópia temporária para recuperação.
+
+Faça backup sem criar/remover containers auxiliares, durante uma janela de
+manutenção para impedir novas gravações pelos usuários:
+
+```bash
+mkdir -p backups
+docker compose stop caddy
+docker compose exec -T java tar -czf - -C /data cms-assets municipal-uploads institutional-assets > "backups/nss-files-$(date +%F-%H%M%S).tar.gz"
+docker compose start caddy
+```
+
+Para restaurar, mantenha o Caddy parado durante a cópia e extraia o arquivo
+como o próprio usuário `nss` do serviço Java:
+
+```bash
+docker compose stop caddy
+docker compose exec -T java tar -xzf - -C /data < backups/nss-files-YYYY-MM-DD-HHMMSS.tar.gz
+docker compose start caddy
+```
+
+Confirme os três diretórios e proprietários depois da restauração e da
+recriação do serviço: `docker compose exec java ls -ld /data/{cms-assets,municipal-uploads,institutional-assets}`.
+
 ## G1/G2 - pipeline e PostgreSQL
 
 ```bash

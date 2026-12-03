@@ -2239,63 +2239,6 @@ paths:
       security:
       - BearerJWT: []
       x-required-permission: map.animal.view
-  /api/public/about:
-    get:
-      tags:
-      - Portal público
-      summary: Página Sobre e equipe na versão homologada
-      operationId: GET_api_public_about
-      responses:
-        '200':
-          description: Resultado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AboutPage'
-        '404':
-          $ref: '#/components/responses/Error404'
-        '429':
-          $ref: '#/components/responses/Error429'
-        '503':
-          $ref: '#/components/responses/Error503'
-      security: []
-  /api/v1/institutional/about:
-    put:
-      tags:
-      - Institucional
-      summary: Atualizar e publicar revisão da página Sobre por Chefe Geral
-      operationId: PUT_api_v1_institutional_about
-      responses:
-        '200':
-          description: Resultado
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AboutPage'
-        '400':
-          $ref: '#/components/responses/Error400'
-        '401':
-          $ref: '#/components/responses/Error401'
-        '403':
-          $ref: '#/components/responses/Error403'
-        '409':
-          $ref: '#/components/responses/Error409'
-        '422':
-          $ref: '#/components/responses/Error422'
-        '503':
-          $ref: '#/components/responses/Error503'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AboutPage'
-      parameters:
-      - *id005
-      security:
-      - BearerJWT: []
-      x-roles:
-      - CHEFE_GERAL
   /api/public/legal/{documentSlug}:
     get:
       tags:
@@ -2944,6 +2887,28 @@ paths:
       operationId: POST_api_v1_animal_notifications_notificationId_review
       responses:
         '200': {description: Implementação Java}
+  /api/public/team:
+    get:
+      tags: [Portal público]
+      operationId: GET_api_public_team
+      responses:
+        '200': {description: Implementação Java}
+      security: []
+  /api/v1/institutional/team:
+    get:
+      tags: [Institucional]
+      operationId: GET_api_v1_institutional_team
+      responses:
+        '200': {description: Implementação Java}
+      security:
+      - BearerJWT: []
+    put:
+      tags: [Institucional]
+      operationId: PUT_api_v1_institutional_team
+      responses:
+        '200': {description: Implementação Java}
+      security:
+      - BearerJWT: []
 components:
   securitySchemes:
     BearerJWT:

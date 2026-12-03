@@ -35,6 +35,18 @@ def normalized_path(path)
   path.gsub(/\{[^}]+\}/, '{}')
 end
 
+def difference_paths(left, right, path = '$')
+  if left.is_a?(Hash) && right.is_a?(Hash)
+    (left.keys | right.keys).flat_map { |key| difference_paths(left[key], right[key], "#{path}.#{key}") }
+  elsif left.is_a?(Array) && right.is_a?(Array)
+    (0...[left.length, right.length].max).flat_map { |index| difference_paths(left[index], right[index], "#{path}[#{index}]") }
+  elsif left == right
+    []
+  else
+    [path]
+  end
+end
+
 def resolve_local_refs(value, root, source, path = '$')
   case value
   when Hash
@@ -76,7 +88,14 @@ normalize_operation = ->(operation) { [operation[0], normalized_path(operation[1
 historical_keys = historical_ops.map(&normalize_operation).to_set
 contract_operation_keys = contract_ops.map(&normalize_operation).to_set
 historic_lost = historical_keys - contract_operation_keys
-abort "OpenAPI v1.7 remove operações da base RFC v1.6: #{historic_lost.to_a.sort.inspect}" unless historic_lost.empty?
+# The About page moved to static React content; only the public team remains dynamic.
+approved_removed_operations = Set[
+  ['GET', '/api/public/about'],
+  ['PUT', '/api/v1/institutional/about']
+]
+unless historic_lost == approved_removed_operations
+  abort "OpenAPI v1.7 remove operações históricas inesperadas: #{historic_lost.to_a.sort.inspect}"
+end
 new_contract_operations = contract_operation_keys - historical_keys
 approved_new_operations = Set[
   ['GET', '/api/v1/me/activity'],
@@ -87,6 +106,7 @@ approved_new_operations = Set[
   ['PATCH', '/api/v1/admin/users/{}/activation'], ['POST', '/api/v1/admin/users/{}/password-reset'],
   ['GET', '/api/v1/admin/users/invitations'], ['POST', '/api/v1/admin/users/invitations/{}/renew'],
   ['POST', '/api/v1/admin/users/invitations/{}/cancel'], ['GET', '/api/v1/diseases'],
+  ['GET', '/api/public/team'], ['GET', '/api/v1/institutional/team'], ['PUT', '/api/v1/institutional/team'],
   ['GET', '/api/v1/epidemiology/region'], ['GET', '/api/v1/epidemiology/state'],
   ['GET', '/api/public/brand'], ['GET', '/api/public/brand/assets/{}'],
   ['GET', '/api/public/bulletins/{}/html'], ['GET', '/api/public/bulletins/{}/pdf'],
@@ -106,11 +126,24 @@ historical.fetch('paths').each do |path, path_item|
   path_item.each do |method, old_operation|
     next unless METHODS.include?(method.downcase)
     new_operation = contract.dig('paths', path, method)
+    next if new_operation.nil? && approved_removed_operations.include?([method.upcase, path])
     comparable = Marshal.load(Marshal.dump(new_operation))
     if method == 'get' && %w[/api/public/posts /api/public/posts/{slug} /api/public/search].include?(path)
       comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
     end
     if path == '/api/public/access-requests/status' && method == 'get'
+      comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
+    end
+    if path == '/api/public/media/{assetId}' && method == 'get'
+      response = new_operation.dig('responses', '200')
+      binary = { 'schema' => { 'type' => 'string', 'format' => 'binary' } }
+      approved_summary = 'Servir mídia apenas se existir referência pública ativa em publicação ou foto de integrante visível'
+      unless new_operation['summary'] == approved_summary &&
+          %w[image/jpeg image/png image/webp].all? { |type| response.dig('content', type) == binary } &&
+          response['headers'] == { 'Cache-Control' => { 'schema' => { 'type' => 'string' }, 'description' => 'no-store porque a publicação da referência pode ser alterada.' } }
+        abort 'GET /api/public/media/{assetId}: delta de mídia pública fora do contrato aprovado'
+      end
+      comparable['summary'] = old_operation['summary']
       comparable['responses']['200'] = Marshal.load(Marshal.dump(old_operation['responses']['200']))
     end
     if path == '/api/v1/access-requests/{requestId}/decision' && method == 'post'
@@ -149,10 +182,10 @@ historical_components.each do |section, entries|
 end
 old_schemas = historical_components.fetch('schemas')
 new_schemas = contract_components.fetch('schemas')
-abort 'Schemas da base v1.6 foram removidos' unless (old_schemas.keys - new_schemas.keys).empty?
-approved_new_schemas = %w[ActivityPage VeterinaryReviewInput RichNode RichMark AssetReferenceInput CmsAsset BrandManifest AnalyticsResult HumanMetadata AnimalMetadata AnimalCoverage PublicAccessRequestTracking PublicPost PublicPostPage DiseaseList PasswordResetCompleteInput PasswordResetRequest FirstAccessInput FirstAccessDetails AccountInvitation ManagedUser GrantSummary AccountInvitationInput ManagedUserPage BulletinUnpublishAction PostUnpublishAction].to_set
+abort 'Schemas da base v1.6 foram removidos' unless (old_schemas.keys - new_schemas.keys).to_set == Set['AboutPage']
+approved_new_schemas = %w[ActivityPage VeterinaryReviewInput RichNode RichMark AssetReferenceInput CmsAsset BrandManifest AnalyticsResult HumanMetadata AnimalMetadata AnimalCoverage PublicAccessRequestTracking PublicPost PublicPostPage DiseaseList PasswordResetCompleteInput PasswordResetRequest FirstAccessInput FirstAccessDetails AccountInvitation ManagedUser GrantSummary AccountInvitationInput ManagedUserPage BulletinUnpublishAction PostUnpublishAction TeamRequest TeamMemberInput TeamResponse TeamMember].to_set
 abort 'Schemas novos mudaram fora do inventário aprovado' unless (new_schemas.keys - old_schemas.keys).to_set == approved_new_schemas
-changed_schemas = old_schemas.keys.select { |name| old_schemas[name] != new_schemas[name] }
+changed_schemas = old_schemas.keys & new_schemas.keys.select { |name| old_schemas[name] != new_schemas[name] }
 approved_changed_schemas = %w[AccessRequest AccessDecision AccessRequestStatus VetNotificationInput VetNotification PostInput RichDocument Post AnimalEpidemiology]
 abort "Schemas alterados sem previsão na implementação aprovada: #{changed_schemas.inspect}" unless changed_schemas.sort == approved_changed_schemas.sort
 old_vet_input = Marshal.load(Marshal.dump(old_schemas.fetch('VetNotificationInput')))
@@ -205,7 +238,7 @@ info_unchanged_keys = historical['info'].keys - %w[version description]
 abort 'Info do documento v1.7 só pode alterar version e description em relação à base' unless info_unchanged_keys == (contract['info'].keys - %w[version description]) && info_unchanged_keys.all? { |key| historical['info'][key] == contract['info'][key] }
 historical_by_key = historical_ops.to_h { |operation| [normalize_operation.call(operation), operation[2]] }
 contract_by_key = contract_ops.to_h { |operation| [normalize_operation.call(operation), operation[2]] }
-changed_ids = historical_by_key.keys.select { |key| historical_by_key[key] != contract_by_key[key] }
+changed_ids = historical_by_key.keys & contract_by_key.keys.select { |key| historical_by_key[key] != contract_by_key[key] }
 abort "operationIds da base RFC v1.6 foram alterados: #{changed_ids.inspect}" unless changed_ids.empty?
 
 contract_keys = contract_ops.map { |method, path, _id, _tags| [method, normalized_path(path)] }.to_set
@@ -284,6 +317,9 @@ approved_new_operations.each do |method, normalized|
     normalized_contract['paths'].delete(candidate) if normalized_contract['paths'][candidate].empty?
   end
 end
+approved_removed_operations.each do |method, path|
+  normalized_contract['paths'][path] = Marshal.load(Marshal.dump(historical.dig('paths', path)))
+end
 normalized_contract['paths'].delete('/api/v1/me/activity')
 historical_components = historical.fetch('components')
 normalized_contract['components'] = Marshal.load(Marshal.dump(historical_components))
@@ -294,7 +330,9 @@ normalized_contract['paths'].each do |path, item|
     item[method] = Marshal.load(Marshal.dump(old_item[method])) if old_item.key?(method)
   end
 end
-abort 'OpenAPI v1.7 contém alteração estrutural fora dos deltas aprovados sobre a base v1.6' unless normalized_contract == historical
+unless normalized_contract == historical
+  abort "OpenAPI v1.7 contém alteração estrutural fora dos deltas aprovados sobre a base v1.6: #{difference_paths(normalized_contract, historical).first(12).inspect}"
+end
 animal = schemas&.dig('AnimalEpidemiology', 'properties')
 abort 'RFC v1.7 DEC-ESP-01: serving animal deve ser apenas por município de notificação' unless animal&.dig('geographicBasis', 'const') == 'NOTIFICATION_MUNICIPALITY' && animal&.dig('geographicLevel', 'const') == 'MUNICIPALITY'
 animal_item = schemas&.dig('AnimalMunicipalityItem', 'properties')

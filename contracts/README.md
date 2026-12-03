@@ -24,3 +24,14 @@ O documento v1.7 preserva a base OpenAPI herdada da RFC v1.6 e aplica os ajustes
 | Auditoria | [shared/api-conventions.md](shared/api-conventions.md) |
 
 Regras HTTP transversais ficam em [shared/api-conventions.md](shared/api-conventions.md); serving, publicação e reconciliação ficam em [shared/data-serving.md](shared/data-serving.md). Cada documento de domínio registra os `operationId`s cobertos. A CI valida os links locais, impede tags sem domínio, confere a lista de `operationId`s por documento e compara operações com o inventário Java.
+# Compatibilidade da API
+
+O conteúdo institucional da página Sobre é estático no React. A equipe pública
+continua dinâmica em `/api/public/team`, administrada por
+`/api/v1/institutional/team`. Por isso, a API v1.7 removeu somente
+`GET /api/public/about` e `PUT /api/v1/institutional/about`, rotas da base v1.6
+que não têm consumidores na implementação atual. O gate contratual mantém essa
+lista exata e continua falhando para qualquer outra remoção histórica.
+Os endpoints de equipe pública e sua administração (`GET /api/public/team`,
+`GET` e `PUT /api/v1/institutional/team`) são as operações dinâmicas novas da
+v1.7 que substituem a edição do conteúdo estático da página Sobre.
