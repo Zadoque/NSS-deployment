@@ -761,12 +761,35 @@ contract_test() {
     animal-metadata)
       jq -e '
         .sourceDataset == "ESPORO_HISTORICAL_GABRIEL" and
+        (.publishedAt | type == "string" and length > 0) and
         (.publicationFingerprint | type == "string" and length > 0) and
         (.coverage.eligibleRecords | type == "number") and
         (.coverage.mappedRecords | type == "number") and
         ((.coverage.unavailableDimensions | index("NEIGHBORHOOD")) != null) and
         ((.coverage.unavailableDimensions | index("DISTRICT")) != null)
       ' "$response_file" >/dev/null || die 'FALHA contrato: metadata ESPORO inválida ou sem escopo municipal'
+      ;;
+    animal-clinical-metadata)
+      jq -e '
+        .sourceDataset == "VET_WEB_VERIFIED" and
+        (.publishedAt | type == "string" and length > 0) and
+        (.publicationFingerprint | type == "string" and length > 0) and
+        (.coverage.status == "NO_DATA" or .coverage.status == "AVAILABLE" or .coverage.status == "PARTIAL") and
+        (.coverage.eligibleRecords | type == "number") and
+        (.availableYears | type == "array") and
+        (.municipalityOnlyScopes | type == "array")
+      ' "$response_file" >/dev/null || die 'FALHA contrato: metadata clínica inválida ou estado de cobertura desconhecido'
+      ;;
+    animal-clinical-epidemiology)
+      jq -e '
+        .metric == "notifications" and
+        .sourceDataset == "VET_WEB_VERIFIED" and
+        .geographicLevel == "MUNICIPALITY" and
+        .geographicBasis == "NOTIFICATION_MUNICIPALITY" and
+        (.publishedAt | type == "string" and length > 0) and
+        (.items | type == "array") and
+        (.coverage.status == "NO_DATA" or .coverage.status == "AVAILABLE" or .coverage.status == "PARTIAL")
+      ' "$response_file" >/dev/null || die 'FALHA contrato: Gold clínica inválida ou estado de cobertura desconhecido'
       ;;
     animal-epidemiology)
       jq -e '
@@ -787,7 +810,9 @@ contract_test_all() {
   contract_test epidemiology '/api/v1/epidemiology/municipalities?disease=RAIV&year=2023&month=1'
   contract_test animal-metadata '/api/v1/animal/epidemiology/metadata?sourceDataset=ESPORO_HISTORICAL_GABRIEL'
   contract_test animal-epidemiology '/api/v1/animal/epidemiology/municipalities?sourceDataset=ESPORO_HISTORICAL_GABRIEL'
-  log 'CONCLUÍDO: contrato HTTP humano RAIV e ESPORO histórico municipal'
+  contract_test animal-clinical-metadata '/api/v1/animal/epidemiology/metadata?sourceDataset=VET_WEB_VERIFIED'
+  contract_test animal-clinical-epidemiology '/api/v1/animal/epidemiology/municipalities?sourceDataset=VET_WEB_VERIFIED'
+  log 'CONCLUÍDO: contrato HTTP humano RAIV, ESPORO histórico e Gold clínica municipal'
 }
 
 status() {
