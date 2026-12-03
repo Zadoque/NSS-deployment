@@ -8,7 +8,7 @@ Copie o conteúdo deste arquivo como instrução inicial de uma nova sessão Cod
 
 Levar a matriz `reports/MATRIZ_CONFORMIDADE_E_PLANO_CONVERGENCIA_RFC_NSS.md` à convergência integral, conforme o plano aprovado pelo usuário. Isso significa fechar os gaps implementáveis com mudanças mínimas, seguras e verificadas; manter evidência atualizada requisito a requisito; e deixar explicitamente identificados apenas bloqueios que dependem de decisão/aprovação institucional ou ação externa do usuário.
 
-Não assuma que o RFC é um oráculo literal. Preserve comportamento existente que seja mais completo, seguro ou coerente com uma decisão aprovada, desde que registre evidência e justificativa como **CONVERGENTE COM MELHORIA**. Não remova compatibilidade nem mude interpretação epidemiológica para forçar correspondência textual. Quando fontes normativas conflitarem sem resolução segura, registrar a reconciliação necessária e perguntar apenas a decisão que não possa ser descoberta no código, nos documentos ou no histórico aprovado.
+O RFC NSS v1.7 é o oráculo normativo. Aplique o delta específico da v1.7; o contrato herdado da v1.6 continua valendo apenas onde não for contradito pela v1.7. Não altere outros repositórios por conveniência do deployment: implemente requisitos reais da v1.7, preservando compatibilidade somente quando o próprio contrato permitir.
 
 ## Repositórios e documentos de referência
 
@@ -23,7 +23,7 @@ Repositórios NSS relacionados:
 - `/home/dock/dev/nss-pipeline`
 - `/home/dock/dev/nss-NixOS-Configuration`
 
-Leia primeiro todos os `AGENTS.md` aplicáveis e `/home/dock/.codex/RTK.md`. A linha de base é `RFC_NSS_v1_5_Pacote_Desenvolvimento/RFC_NSS_v1_5_consolidado.md`, com OpenAPI, DDL, Manual de Marca e regras locais. A matriz é o ledger de estado e plano aprovado. O relatório `reports/VALIDACAO_E2E_2026-11-21.md` é evidência histórica, não autoridade automática para estado vivo: reconciliar checkpoints contraditórios com a fonte atual antes de marcar qualquer item como validado.
+Leia primeiro todos os `AGENTS.md` aplicáveis e `/home/dock/.codex/RTK.md`. A fonte normativa é `RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md`, com seus contratos e decisões. A matriz `reports/MATRIZ_CONFORMIDADE_E_PLANO_CONVERGENCIA_RFC_NSS.md` é um snapshot histórico da análise v1.5, não um ledger de requisitos atuais; reavalie seus itens contra a v1.7 antes de usá-los. O relatório `reports/VALIDACAO_E2E_2026-11-21.md` também é evidência histórica, não autoridade automática para estado vivo: reconcilie checkpoints contraditórios com as fontes atuais antes de marcar qualquer item como validado.
 
 ## Regras invioláveis de execução
 

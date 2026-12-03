@@ -19,6 +19,11 @@ jobs:
       - name: Validate release lock
         run: scripts/nss-release.sh validate
 
+      - name: Validate current RFC package
+        run: |
+          test -f RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md
+          test ! -e RFC_NSS_v1_5_Pacote_Desenvolvimento.zip
+
       - name: Validate OpenAPI export contracts
         run: |
           ruby - <<'RUBY'

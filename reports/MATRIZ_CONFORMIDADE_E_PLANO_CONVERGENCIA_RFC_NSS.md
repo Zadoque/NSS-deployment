@@ -1,5 +1,7 @@
 # Matriz de conformidade e plano de convergência do NSS
 
+> **Snapshot histórico:** este documento registra a auditoria de 2026-11-22 contra o RFC v1.5. Não é a especificação vigente nem deve orientar mudanças atuais sem reavaliação. O oráculo atual é [`RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md`](../RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md); use o delta v1.7 e os contratos incluídos nesse pacote.
+
 **Preparado em:** 2026-11-22; atualização de evidência em 2026-11-22
 
 **Objetivo:** inventariar a conformidade observável do NSS com o RFC-NSS-001 v1.5 e com as regras locais dos repositórios, registrar evidências e definir o caminho de convergência.
