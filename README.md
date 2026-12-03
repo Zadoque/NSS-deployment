@@ -206,7 +206,7 @@ de produção.
 
 - [`scripts/README.md`](scripts/README.md): referência detalhada do script;
 - [`compose.yaml`](compose.yaml): topologia efetiva dos serviços;
-- [`contracts/`](contracts/): contratos de autenticação e Gold Serving;
+- [`contracts/`](contracts/README.md): OpenAPI v1.7 consolidado e documentos explicativos por domínio;
 - [`runbooks/`](runbooks/): procedimentos de operação e recuperação;
 - [`docs/VALIDACAO_PLANO_LOCAL.md`](docs/VALIDACAO_PLANO_LOCAL.md): evidências,
   testes e limitações da validação local.

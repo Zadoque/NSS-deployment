@@ -24,26 +24,5 @@ jobs:
           test -f RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md
           test ! -e RFC_NSS_v1_5_Pacote_Desenvolvimento.zip
 
-      - name: Validate OpenAPI export contracts
-        run: |
-          ruby - <<'RUBY'
-          require "yaml"
-
-          files = %w[
-            contracts/openapi-nss-v1.7-contract.yaml
-            contracts/openapi-nss-v1.7-backend.yaml
-          ]
-          exports = %w[
-            /api/v1/epidemiology/export
-            /api/v1/animal/epidemiology/export
-          ]
-
-          files.each do |file|
-            document = YAML.load_file(file, aliases: true)
-            exports.each do |path|
-              content = document.dig("paths", path, "get", "responses", "200", "content")
-              raise "#{file}: #{path} must return text/csv" unless content&.key?("text/csv")
-            end
-          end
-          puts "OpenAPI YAML and CSV export contracts: OK"
-          RUBY
+      - name: Validate OpenAPI, v1.7 rules, domain docs and Java coverage
+        run: ruby scripts/validate-contracts.rb

@@ -4,7 +4,7 @@ Este runbook executa os gates G0-G9 definidos na documentação normativa.
 
 ## G0 - contratos
 
-Confirme `contracts/api-v1.md`, `contracts/auth-v1.md` e `contracts/serving-v1.md`. Nenhuma LLM deve alterar silenciosamente os contratos para fazer o código passar.
+Confirme o índice `contracts/README.md`, os documentos do domínio aplicável e o OpenAPI contratual `contracts/openapi-nss-v1.7.yaml`. A RFC NSS v1.7 é o oráculo; o inventário Java em `contracts/comparison/` serve somente para comparação. Nenhuma LLM deve alterar silenciosamente os contratos para fazer o código passar.
 
 ## Preparar imagens
 

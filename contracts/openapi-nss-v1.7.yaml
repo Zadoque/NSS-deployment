@@ -1,11 +1,12 @@
-# Gerado a partir de contracts/build_openapi.py — RFC-NSS-001 v1.6
+# Contrato HTTP completo da release NSS v1.7.
+# Base: OpenAPI RFC v1.6 preservado; ajustes v1.7 seguem a RFC NSS v1.7.
 openapi: 3.1.0
 info:
   title: NSS/UENF — API contratual consolidada
-  version: 1.6.0
-  description: Contrato de desenvolvimento proposto pelo RFC-NSS-001 v1.6. Confirme rotas pré-existentes no
-    contrato v1 e implemente novas rotas sem quebra retroativa. As operações dependentes de governança não
-    estão homologadas para produção.
+  version: 1.7.0
+  description: Contrato HTTP da release NSS v1.7. A RFC NSS v1.7 é o oráculo funcional; este documento
+    preserva a base contratual RFC v1.6 e registra os ajustes de contrato explicitados pela v1.7. A API
+    permanece no namespace /api/v1. Operações dependentes de governança não estão homologadas para produção.
 servers:
 - url: https://nss.uenf.br
   description: URL institucional; produção condicionada a release gates
@@ -90,6 +91,24 @@ paths:
           $ref: '#/components/responses/Error401'
         '503':
           $ref: '#/components/responses/Error503'
+      security:
+      - BearerJWT: []
+  /api/v1/me/activity:
+    get:
+      tags:
+      - Auditoria
+      summary: Consultar atividade sanitizada da própria conta
+      description: A identidade é sempre do principal autenticado. Retorna somente eventos próprios sanitizados; nunca expõe hash, token ou IP. Conforme RFC NSS v1.7, T-05.
+      operationId: GET_api_v1_me_activity
+      responses:
+        '200':
+          description: Atividade própria sanitizada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActivityPage'
+        '401':
+          $ref: '#/components/responses/Error401'
       security:
       - BearerJWT: []
   /api/v1/auth/step-up:
@@ -3186,6 +3205,36 @@ components:
       - id
       - action
       - occurredAt
+    ActivityPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            description: Evento próprio sanitizado; campos sensíveis de autenticação e rede são excluídos.
+            properties:
+              action:
+                type: string
+              occurredAt:
+                type: string
+                format: date-time
+            required: [action, occurredAt]
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 1
+        totalElements:
+          type: integer
+          minimum: 0
+        totalPages:
+          type: integer
+          minimum: 0
+        hasNext:
+          type: boolean
+      required: [items, page, size, totalElements, totalPages, hasNext]
     PostPage:
       type: object
       properties:
