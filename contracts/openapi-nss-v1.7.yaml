@@ -1655,13 +1655,26 @@ paths:
     get:
       tags:
         - Portal público
-      summary: Servir mídia apenas se existir referência pública ativa
+      summary: Servir mídia apenas se existir referência pública ativa em publicação ou foto de integrante visível
       operationId: GET_api_public_media_assetId
       responses:
         '200':
           description: Resultado
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+              description: no-store porque a publicação da referência pode ser alterada.
           content:
-            application/json:
+            image/jpeg:
+              schema:
+                type: string
+                format: binary
+            image/png:
+              schema:
+                type: string
+                format: binary
+            image/webp:
               schema:
                 type: string
                 format: binary
@@ -2424,39 +2437,61 @@ paths:
             type: string
       security:
         - BearerJWT: []
-  /api/public/about:
+  /api/public/team:
     get:
       tags:
         - Portal público
-      summary: Página Sobre e equipe na versão homologada
-      operationId: GET_api_public_about
+      summary: Listar integrantes visíveis da equipe NSS
+      description: Retorna somente integrantes com visible=true; dados institucionais estáticos da página Sobre são servidos pelo frontend.
+      operationId: GET_api_public_team
       responses:
         '200':
-          description: Resultado
+          description: Equipe pública atual; lista vazia antes da primeira publicação.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AboutPage'
-        '404':
-          $ref: '#/components/responses/Error404'
+                $ref: '#/components/schemas/TeamResponse'
         '429':
           $ref: '#/components/responses/Error429'
         '503':
           $ref: '#/components/responses/Error503'
       security: []
-  /api/v1/institutional/about:
-    put:
+  /api/v1/institutional/team:
+    get:
       tags:
         - Institucional
-      summary: Atualizar e publicar revisão da página Sobre por Chefe Geral
-      operationId: PUT_api_v1_institutional_about
+      summary: Consultar equipe completa para administração
+      operationId: GET_api_v1_institutional_team
       responses:
         '200':
-          description: Resultado
+          description: Equipe completa, incluindo integrantes ocultos.
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AboutPage'
+                $ref: '#/components/schemas/TeamResponse'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '503':
+          $ref: '#/components/responses/Error503'
+      security:
+        - BearerJWT: []
+      x-roles:
+        - CHEFE_GERAL
+    put:
+      tags:
+        - Institucional
+      summary: Publicar nova revisão da equipe NSS
+      description: A ordem dos integrantes é a ordem dos itens no array team. A fotografia é um asset de imagem previamente carregado.
+      operationId: PUT_api_v1_institutional_team
+      responses:
+        '200':
+          description: Revisão da equipe publicada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamResponse'
         '400':
           $ref: '#/components/responses/Error400'
         '401':
@@ -2474,7 +2509,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AboutPage'
+              $ref: '#/components/schemas/TeamRequest'
       parameters:
         - *id005
       security:
@@ -3297,8 +3332,8 @@ paths:
     post:
       tags:
         - Editorial
-      summary: Carregar asset para uso editorial
-      description: Requer papel ADMIN, ESCRITOR ou ESCRITOR_CHEFE.
+      summary: Carregar asset editorial ou fotografia de integrante da equipe
+      description: Requer ADMINISTRADOR, ESCRITOR, ESCRITOR_CHEFE ou CHEFE_GERAL; Chefe Geral pode carregar fotografias da equipe.
       operationId: POST_api_v1_media
       requestBody:
         required: true
@@ -3320,7 +3355,7 @@ paths:
                 - file
       responses:
         "201":
-          description: Asset armazenado e pronto para referência editorial
+          description: Asset armazenado para referência editorial ou fotografia da equipe
           content:
             application/json:
               schema:
@@ -3337,6 +3372,7 @@ paths:
           $ref: '#/components/responses/Error422'
       security:
         - BearerJWT: []
+      x-roles: [ADMINISTRADOR, ESCRITOR, ESCRITOR_CHEFE, CHEFE_GERAL]
   /api/v1/media/{assetId}/references/{revisionId}:
     post:
       tags:
@@ -3380,7 +3416,7 @@ paths:
     get:
       tags:
         - Editorial
-      summary: Ler mídia privada associada a uma revisão autorizada
+      summary: Ler mídia privada associada a revisão autorizada ou foto da equipe acessível ao Chefe Geral
       operationId: GET_api_v1_media_assetId
       parameters:
         - name: assetId
@@ -3417,7 +3453,7 @@ paths:
           $ref: '#/components/responses/Error404'
       security:
         - BearerJWT: []
-      x-roles: [ADMINISTRADOR, ESCRITOR, ESCRITOR_CHEFE]
+      x-roles: [ADMINISTRADOR, ESCRITOR, ESCRITOR_CHEFE, CHEFE_GERAL]
   /api/v1/animal/notifications/{notificationId}/review:
     post:
       tags:
@@ -4370,47 +4406,62 @@ components:
         - posts
         - bulletins
         - institutional
-    AboutPage:
+    TeamRequest:
       type: object
       properties:
-        mission: *id004
-        description: *id004
-        institutions:
-          type: array
-          items:
-            type: object
-            properties:
-              name: *id004
-              level:
-                type: integer
-              logoAssetId: *id006
-              officialUrl: *id004
-            required:
-              - name
-              - level
         team:
           type: array
           items:
-            type: object
-            properties:
-              displayName: *id004
-              role: *id004
-              bio: *id004
-              socialLinks:
-                type: array
-                items: *id004
-              visible:
-                type: boolean
-            required:
-              - displayName
-              - role
+            $ref: '#/components/schemas/TeamMemberInput'
+      required:
+        - team
+    TeamMemberInput:
+      type: object
+      properties:
+        id:
+          type: string
+          maxLength: 100
+          description: Identificador estável do integrante.
+        displayName:
+          type: string
+          maxLength: 160
+        role:
+          type: string
+          maxLength: 160
+        description:
+          type: string
+          maxLength: 2000
+        photoAssetId:
+          type: string
+          format: uuid
+          nullable: true
+        socialLinks:
+          type: array
+          items:
+            type: string
+            maxLength: 2048
+        visible:
+          type: boolean
+      required:
+        - id
+        - displayName
+        - role
+        - visible
+    TeamResponse:
+      type: object
+      properties:
+        team:
+          type: array
+          items:
+            $ref: '#/components/schemas/TeamMember'
         revision:
           type: integer
       required:
-        - mission
-        - institutions
         - team
         - revision
+    TeamMember:
+      allOf:
+        - $ref: '#/components/schemas/TeamMemberInput'
     PostalAddress:
       type: object
       properties:

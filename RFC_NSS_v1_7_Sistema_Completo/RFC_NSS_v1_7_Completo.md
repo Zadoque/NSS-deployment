@@ -274,7 +274,7 @@ Componentes consistentes de formulário, revisão, erro, modais e tabela; uma ex
 
 ## DT-09 — Cache editorial público isolado
 
-`redis-public-cache` cacheia somente conteúdo **público** já aprovado: notícias, boletins, `/sobre` e páginas legais publicadas, com TTL sugerido **120 s** para listas/detalhes e **600 s** para páginas institucionais. Versão de namespace autoritativa está em `operational.cache_epochs(namespace,epoch)`. Em cada requisição o Java obtém a epoch do PostgreSQL ou usa cache local de **até 1 segundo** apenas quando permitido pelo SLO de despublicação; por segurança, **detalhe de conteúdo retirável e mídia** confirma ponteiro publicado no banco antes de usar cache. Toda publicação, despublicação, alteração de Sobre ou documento legal incrementa epoch na **mesma transação** que muda conteúdo. Falha Redis: bypass no PostgreSQL sem armazenar conteúdo prévio. Chave de cache inclui epoch, filtros canônicos, página, locale e política de visibilidade; não usar `SCAN/DEL` para invalidação.
+`redis-public-cache` cacheia somente conteúdo **público** já aprovado: notícias, boletins, equipe institucional e páginas legais publicadas, com TTL sugerido **120 s** para listas/detalhes e **600 s** para páginas institucionais. Versão de namespace autoritativa está em `operational.cache_epochs(namespace,epoch)`. Em cada requisição o Java obtém a epoch do PostgreSQL ou usa cache local de **até 1 segundo** apenas quando permitido pelo SLO de despublicação; por segurança, **detalhe de conteúdo retirável e mídia** confirma ponteiro publicado no banco antes de usar cache. Toda publicação, despublicação, alteração da equipe institucional ou documento legal incrementa epoch na **mesma transação** que muda conteúdo. Falha Redis: bypass no PostgreSQL sem armazenar conteúdo prévio. Chave de cache inclui epoch, filtros canônicos, página, locale e política de visibilidade; não usar `SCAN/DEL` para invalidação.
 
 ## DT-10 — Identidade visual
 
@@ -282,7 +282,7 @@ A marca ilustrada `public/logo.jpg` da branch `feat/preview-portal-mock-2026` é
 
 ## DT-11 — Sobre e hierarquia institucional
 
-**Somente Chefe Geral** cria, edita, ordena, oculta e publica membros e conteúdo da página Sobre, sem etapa editorial delegada na V1; pode haver campos `edited_by`/`published_by`, mas não fluxo de aprovação por Escritor-Chefe. Equipe sem conta técnica é permitida. Ordem visual mandatória: **UENF → PROPPG/PROEX → CCTA/CCT/CBB → LSA/LCCOMP/LRB → NSS**. Grupos são pares, sem subordinação interna. `LRB` depende de confirmação de nome/logo; não inventar logomarca e não preencher com imagem substituta de marca oficial. Fotos, cargos, redes sociais e descrições públicas só após base/autorização correspondente. Edição incrementa `institutional` epoch e audita versão.
+A página Sobre é predominantemente estática no frontend: missão, descrição, história, instituições, logos, hierarquia, metodologia, fontes, referências e links não são gerenciados pelo backend. Somente **Chefe Geral** administra e publica os integrantes da equipe; não há etapa editorial delegada ao Escritor-Chefe. A equipe sem conta técnica é permitida. Cada integrante possui identificador estável, nome de exibição, cargo, descrição, fotografia opcional, redes sociais e visibilidade; a ordem é a posição no array JSONB `team` de `institutional.about_revisions.content_json`, sem campo separado. `GET /api/public/team` exclui integralmente integrantes ocultos; `GET` e `PUT /api/v1/institutional/team` são exclusivos do Chefe Geral e usam `If-Match`, auditoria e epoch `institutional`. Fotografias reutilizam o armazenamento CMS e só são públicas quando referenciadas por membro visível. A coleta de órfãos preserva fotos referenciadas pela equipe publicada. A hierarquia e os nomes institucionais estáticos da página mantêm: **UENF → PROPPG/PROEX → CCTA/CCT/CBB → LSA/LCCOMP/LRB → NSS**. Grupos são pares, sem subordinação interna. `LRB` depende de confirmação de nome/logo; não inventar logomarca nem substituir marca oficial. Fotos, cargos, redes sociais e descrições públicas só após base/autorização correspondente.
 
 ## DT-12 — E-mails transacionais e nove eventos
 
@@ -310,7 +310,7 @@ O arquivo `migrations/0003_0006_domains.sql` contém o **DDL de referência impl
 | `bulletins.auto_scopes`, `bulletins.issues`, `bulletins.revisions`, `bulletins.publication_checkpoints` | fingerprint único no escopo | worker idempotente e aprovação |
 | `messaging.outbox`, `messaging.email_template_versions` | idempotency key e tentativas | entrega SMTP durável e templates |
 | `operational.idempotency_records`, `operational.cache_epochs`, `audit.user_activity_events` | chave composta e epoch | repetição, invalidação e auditoria |
-| `institutional.about_revisions`, `team_members`, `brand_assets` | revisão e version | página Sobre e marca |
+| `institutional.about_revisions` (JSONB `team`) | revisão, autoria e versão da equipe | apenas equipe dinâmica da página Sobre |
 | `veterinary.postal_code_cache` | CEP único | TTL 30 dias |
 
 **Invariantes extras:** flags `status='ACTIVE'` não se tornam únicas por `UNIQUE(user_id, clinic_id)` **sem predicate**; convites expirados nunca criam vínculos; `REJECTED` de revisão nunca produz ponteiro público; não quebrar FK ao pseudonimizar; JSONB de conteúdo inclui schemaVersion; qualquer `asset` público está ligado a revisão publicada; hashes e paths são opacos; anexos pessoais não saem do schema operacional; `sourceFingerprint` mantém representatividade dos dados expostos.
@@ -361,7 +361,7 @@ O contrato OpenAPI v1.6 suplementar enumera rotas, parâmetros, papéis e erros.
 
 **Entrega 1 — segurança e identidade:** matriz nove papéis; step-up; último chefe transacional; solicitações; convites/TTL; outbox; rate-limit de falhas, HMAC, continuidade; testes de corrida e autenticação.
 
-**Entrega 2 — conteúdo público e marca:** editor JSONB, revisão, mídia controlada, cache público versionado, busca/paginação, Sobre/equipe, template de e-mails, marcas oficiais após aprovação.
+**Entrega 2 — conteúdo público e marca:** editor JSONB, revisão, mídia controlada, cache público versionado, busca/paginação, página Sobre estática no frontend e equipe dinâmica, template de e-mails, marcas oficiais após aprovação.
 
 **Entrega 3 — dados operacionais:** municípios e upload seguro; clínicas e representantes N:M; ficha veterinária de seis etapas; retificação/cancelamento; ponte de extração minimizada pipeline→Gold clínica; sem misturar histórico com web.
 
@@ -392,7 +392,7 @@ Os 22 cenários do relatório do Gemini são incorporados como requisitos verifi
 | `TST-AUD-015` | Despublicar boletim v2 não restaura v1; detalhes/listagens 404 ou omitem entrada |
 | `TST-AUD-016` | Idades web 0m/11m/12m/3a11m/10a11m/11a0m, nulos e faixas históricas geram códigos corretos; data histórica usa Data da Notificação |
 | `TST-AUD-017` | Imagem exclusiva de post retirado retorna 404; compartilhada por post público continua 200 |
-| `TST-AUD-018` | 45 notícias → 3 páginas com totais; busca acentuada; Sobre atualiza ao publicar |
+| `TST-AUD-018` | 45 notícias → 3 páginas com totais; busca acentuada; equipe pública atualiza ao publicar |
 | `TST-AUD-019` | Admin não recebe evento de Chefe Geral; usuário comum não consulta proxy de CEP |
 | `TST-AUD-020` | Sessão expira durante formulário: reautenticação in-place mantém apenas memória da aba; outro operador não lê rascunho |
 | `TST-AUD-021` | SMTP 550→DLQ e alerta; retry/manual não duplica operação e token reemitido é novo |
@@ -456,7 +456,7 @@ O arquivo de referência `nss-portal-prototipo-rfc-v1-5.zip` é **uma simulaçã
 | Editorial | Redação, revisão de boletins | Revisão, aprovação, concorrência, publicação e despublicação transacionais |
 | Veterinária | Clínicas, notificações em 6 etapas | Vínculos N:M, seleção de clínica, município de notificação, sem bairro animal V1.6 |
 | Municípios | Arquivos CSV/XLS/XLSX | Validação server-side, streaming, quotas, quarentena e histórico |
-| Administração | Usuários, auditoria, equipe | Nove papéis cumulativos, 2 grants, último Chefe, Sobre editável pelo Chefe Geral |
+| Administração | Usuários, auditoria, equipe | Nove papéis cumulativos, 2 grants, último Chefe, equipe administrável pelo Chefe Geral; demais conteúdos da página Sobre estáticos no frontend |
 | E-mails | `emails.html` | 10 templates técnicos/9 categorias, HTML+texto, outbox e SMTP |
 
 **Navegação simulada:** uma conta de teste por papel e cinco trincas de papéis; o protótipo contém 14 contas de ensaio. `VET_WEB_VERIFIED` e `ESPORO_HISTORICAL_GABRIEL` são selecionáveis e não são somadas. No painel animal, qualquer indicador inframunicipal e formulário de bairro foram removidos da **prévia v1.6**. O mapa esquemático não substitui a malha oficial municipal.

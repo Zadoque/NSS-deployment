@@ -76,12 +76,13 @@ Home pública preserva navegação `Início / Notícias / Boletins / Sobre / Ent
 
 Documentos PDF e CSV têm cabeçalhos acessíveis, metadados de origem, data, status de cobertura, fonte e aviso de que **notificações não equivalem a casos confirmados**. Fotos de pessoas e nomes publicados exigem registro de fundamento e autorização quando cabível; usar fotografia de integrantes só quando fornecida legitimamente.
 
-# 7. Página Sobre: equipe administrável por Chefe Geral
+# 7. Página Sobre estática com equipe administrável por Chefe Geral
 
-`/sobre` terá missão, escopo, hierarquia institucional, unidades e laboratórios com marcas homologadas, fontes de financiamento/vínculos quando comprovados, equipe do NSS, contatos e documentos institucionais. Cada cartão individual pode exibir **nome público, cargo/função, descrição curta e redes sociais**, com ordem definida pelo Chefe Geral, booleano `visible`, data de vigência, link validado (HTTPS) e possibilidade de ocultação sem excluir histórico. O Chefe Geral **edita e publica sozinho**; o Escritor-Chefe não recebe permissão implícita. Toda alteração registra versão, autor, data, diff e invalida `institutional_epoch` de cache público.
+A missão, descrição institucional, história do núcleo, instituições vinculadas, logos, hierarquia institucional, metodologia de processamento dos dados, fontes, referências e links são conteúdo estático mantido no frontend. Esses itens não são administrados nem persistidos pelo backend.
 
-A equipe que deixa o núcleo não desaparece automaticamente do histórico institucional, mas a exibição pública deve poder ser revista por quem administra a página mediante critério e base legal. Links externos têm indicação acessível de nova aba quando aplicável e não recebem parâmetros de rastreamento invasivos. Caso o laboratório ainda não tenha autorização de uso da marca, registrar apenas nome institucional homologado — nunca substituir pelo brasão da UENF sem permissão.
+Somente a equipe é dinâmica. O backend permite ao Chefe Geral administrar identificador estável, nome público, cargo, descrição, fotografia opcional, redes sociais e visibilidade. A ordem é a ordem dos integrantes no array JSONB. A API pública exclui integrantes ocultos; as fotos de integrantes visíveis são públicas, e as fotos da equipe são consultáveis em modo privado pelo Chefe Geral. Revisões usam controle de concorrência, auditoria e invalidação da epoch institucional.
 
+A equipe que deixa o núcleo pode ser ocultada sem remover seu histórico. Links externos devem ser acessíveis e não recebem parâmetros de rastreamento invasivos. Logos e vínculos institucionais seguem a governança documental e as autorizações correspondentes.
 # 8. Templates transacionais: 10 chaves, 9 grupos
 
 Há **nove categorias funcionais de comunicação** e **dez templates técnicos** porque aprovação e recusa da solicitação têm chaves separadas. A tabela abaixo substitui o catálogo de oito do manual anterior. O sistema sempre oferece texto puro equivalente e layout HTML acessível.
