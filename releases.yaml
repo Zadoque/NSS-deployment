@@ -2,12 +2,12 @@
 # `branch` records where the candidate was selected from.
 frontend:
   repository: Zadoque/NSS-front-end
-  branch: feat/national-coverage-validation
-  commit: 7de3eb7d2e727d0cdc9cd6390f701d4d79a4f0b4
+  branch: fix/release-metadata-route
+  commit: b9a302180681e5bbeb700b655a561970b2a264a2
 java:
   repository: Zadoque/Site-Sala-de-Situa-o-de-Saude-Java
   branch: feat/national-coverage-validation
-  commit: 14ee9510d3453f700422cc1a6f81b53aa48428ac
+  commit: 2df0472ee050c51effa02012e5f5986c11a5d177
 pipeline:
   repository: Zadoque/NSS-pipeline
   branch: feat/national-coverage-validation

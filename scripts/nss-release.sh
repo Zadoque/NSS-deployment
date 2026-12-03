@@ -129,7 +129,7 @@ sync_repositories() {
   validate_manifest >/dev/null
   for component in database java frontend pipeline; do
     target=$(repo_path "$component")
-    [[ -d "$target/.git" ]] || die "repositório ${component} não encontrado: ${target}"
+    [[ -e "$target/.git" ]] || die "repositório ${component} não encontrado: ${target}"
     git -C "$target" diff --quiet || die "${component} possui alterações não commitadas"
     git -C "$target" diff --cached --quiet || die "${component} possui alterações staged"
     branch=$(manifest_value "$component" branch)
@@ -147,7 +147,7 @@ check_worktrees() {
   validate_manifest >/dev/null
   for component in database java frontend pipeline; do
     target=$(repo_path "$component")
-    [[ -d "$target/.git" ]] || die "repositório ${component} não encontrado: ${target}"
+    [[ -e "$target/.git" ]] || die "repositório ${component} não encontrado: ${target}"
     branch=$(manifest_value "$component" branch)
     commit=$(manifest_value "$component" commit)
     actual_branch=$(git -C "$target" branch --show-current)

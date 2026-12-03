@@ -1,0 +1,44 @@
+name: Deployment verification
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate shell scripts
+        run: |
+          for script in scripts/nss-deploy.sh scripts/nss-release.sh scripts/schema-contract-test.sh; do
+            bash -n "$script"
+          done
+
+      - name: Validate release lock
+        run: scripts/nss-release.sh validate
+
+      - name: Validate OpenAPI export contracts
+        run: |
+          ruby - <<'RUBY'
+          require "yaml"
+
+          files = %w[
+            contracts/openapi-nss-v1.7-contract.yaml
+            contracts/openapi-nss-v1.7-backend.yaml
+          ]
+          exports = %w[
+            /api/v1/epidemiology/export
+            /api/v1/animal/epidemiology/export
+          ]
+
+          files.each do |file|
+            document = YAML.load_file(file, aliases: true)
+            exports.each do |path|
+              content = document.dig("paths", path, "get", "responses", "200", "content")
+              raise "#{file}: #{path} must return text/csv" unless content&.key?("text/csv")
+            end
+          end
+          puts "OpenAPI YAML and CSV export contracts: OK"
+          RUBY
