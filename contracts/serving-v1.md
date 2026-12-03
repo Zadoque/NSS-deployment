@@ -1,91 +1,31 @@
-# Contrato Gold Serving - NSS 1.0
+# Contrato de dados publicados — NSS
 
-Status: **normativo para NSS 1.0**
+Status: contrato da versão atual do `NSS-database` e da Pipeline; não descreve migrations históricas.
 
-## Objetivo
+## Schema e versões
 
-Definir o único artefato Gold aceito pelo loader que publica dados analíticos no PostgreSQL consumido pelo Java. A Gold Ad Hoc continua existindo, mas não é um contrato de banco.
+O deployment fixa as versões informadas em `releases.yaml`. O baseline atual é `app 002` e `analytics 001`, aplicado pelos arquivos ordenados em `NSS-database/migrations`. O schema version é atualizado pelo próprio runner de migrations; não inferir uma versão pelo nome da imagem.
 
-## Identidade do artefato
+## SINAN Serving
 
-Metadata mínimo:
+A Pipeline percorre Bronze → Silver → Gold → PostgreSQL. O serving humano preserva a unidade de publicação por agravo e ano, com lote identificado, contagens reconciliáveis e ponteiro de publicação corrente. `DT_NOTIFIC` define ano/mês de competência. Filtros e geografia da API seguem [`api-v1.md`](api-v1.md) e o OpenAPI da release.
 
-```json
-{"artifact_kind":"serving","contract_version":"1.0","disease":"DENG","source_year":2026,"batch_id":"20261001T120000Z"}
-```
+O conjunto de RAIV a validar nesta release cobre os anos civis 2023, 2024, 2025 e 2026. O último ano é parcial quando a fonte PySUS ainda não disponibilizou o calendário completo. A carga nacional depende do catálogo IBGE validado e de lote CNES `COMPLETED`; lote parcial não pode ser promovido como cobertura nacional.
 
-O loader deve rejeitar tipo/versão incompatível, coluna obrigatória ausente ou valor fora dos domínios definidos. Valor ausente dentro de uma coluna existente pode usar categoria técnica documentada; ausência da própria coluna obrigatória é erro.
+## ESPORO histórico
 
-## Grão lógico mínimo
+A execução histórica é independente da Gold veterinária clínica. A fonte versionada da Pipeline é `banco_sivs_esporo_animal_campos_23_09_26.xlsx`; sua execução pelo deployment usa `python -m app.pipeline.esporo.run --path /app/banco_sivs_esporo_animal_campos_23_09_26.xlsx --load`.
 
-```text
-disease_codigo
-ano
-mes
-cd_mun_notificacao
-cd_distrito_notificacao
-cd_bairro_notificacao
-cd_sexo
-cd_faixa_etaria
-```
+A publicação substitui atomicamente o snapshot de `ESPORO_HISTORICAL_GABRIEL`, preserva histórico de metadata e registra lote, timestamp, fingerprint, totais e qualidade. O grão publicado é municipal e usa o município de notificação. `Data da Notificação` define competência; valores ausentes de idade permanecem como não informados; distrito e bairro são indisponíveis. Não inferir município por CEP/CNES e não somar essa fonte a `VET_WEB_VERIFIED`.
 
-Medida lógica: `notifications_total`.
+## Reconciliação e aceite
 
-Implementações legadas com nome físico `cases_total` devem mapear explicitamente para a semântica de notificações durante a migração. O nome legado não autoriza apresentar "casos confirmados".
+Para cada fonte e lote, o relatório de validação registra:
 
-## Geografia
+- contagem de entrada, registros válidos/rejeitados e totais Gold;
+- cobertura territorial, anos/meses disponíveis e limitações da fonte;
+- `batch_id`/`publication_fingerprint` consultado;
+- totais de SQL, API e exportação, comparados sob os mesmos filtros;
+- resultado de reexecução idempotente e status do contrato HTTP.
 
-A V1.0 representa **notificação**.
-
-Para municípios em que o detalhamento intramunicipal não faz parte da V1.0, usar categoria `NA` (não aplicável), não `NI`. Para notificações de Campos cuja unidade não pôde ser territorializada, usar `NI` (não identificado), preservando a reconciliação do total municipal.
-
-`ID_UNIDADE` permanece em Silver/Ad Hoc e artefatos de referência; não é obrigatório no grão final da fato Serving V1.
-
-## Faixa etária
-
-Derivada de `NU_IDADE_N`:
-
-| Código | Label |
-|---|---|
-| `LT1` | <1 ano |
-| `01_04` | 1 a 4 |
-| `05_09` | 5 a 9 |
-| `10_14` | 10 a 14 |
-| `15_19` | 15 a 19 |
-| `20_39` | 20 a 39 |
-| `40_59` | 40 a 59 |
-| `60_64` | 60 a 64 |
-| `65_69` | 65 a 69 |
-| `70_74` | 70 a 74 |
-| `75_79` | 75 a 79 |
-| `80_PLUS` | 80+ |
-| `NI` | não informado/incompatível |
-
-## Sexo
-
-Domínio técnico mínimo: `M`, `F` e valor ignorado/não informado conforme normalização documentada. `Todos` não é armazenado: é ausência de filtro SQL e inclui ignorados/não informados.
-
-## Tempo
-
-`ano` e `mes` derivam de `DT_NOTIFIC`; `SEM_NOT` não pertence ao grão Serving V1.
-
-## CNES e referência territorial
-
-A pipeline pode manter artefato separado `notifying_units_territories` com `cd_unidade`, `nm_unidade` opcional, município, distrito, bairro e `mapping_status`. Latitude/longitude de marker da UBS não faz parte deste contrato.
-
-## Publicação
-
-Unidade de substituição: `disease_codigo + ano`.
-
-Uma única transação deve validar, atualizar dimensões, remover estado anterior da partição, inserir estado completo novo, executar checks e fazer commit. Falha implica rollback.
-
-Uma execução válida com zero notificações deve conseguir remover o estado anterior; `gold_df.empty -> return` não é semântica suficiente.
-
-## Invariantes mínimas
-
-- `notifications_total >= 0`;
-- nenhuma dimensão obrigatória fisicamente ausente;
-- soma Serving reconcilia com Silver elegível;
-- soma Serving reconcilia com PostgreSQL;
-- ausência territorial vira `NI`, não descarte silencioso;
-- Gold Ad Hoc nunca é aceita pelo loader Serving.
+Dados não carregados, cobertura desconhecida e total observado igual a zero são estados distintos. Não promover dado parcial como nacional nem criar linhas zero para dimensões indisponíveis.

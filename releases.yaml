@@ -7,18 +7,18 @@ frontend:
 java:
   repository: Zadoque/Site-Sala-de-Situa-o-de-Saude-Java
   branch: feat/national-coverage-validation
-  commit: e5eabb67f556835490f767765b2834cdd7fe4b42
+  commit: a69ac3978a0ca54ff5e30d84a4a0ef832cca5da9
 pipeline:
   repository: Zadoque/NSS-pipeline
   branch: feat/national-coverage-validation
-  commit: 0b0853882847d333a8166d4812388bc6450b856e
+  commit: 8673cdb98d3e7eb77e9eedb1c1caf231d8473688
 database:
   repository: Zadoque/NSS-database
   branch: feat/national-coverage-validation
-  commit: ce797a8d976f882ed8f54236e4d5554ad57ed5c2
+  commit: 53df081ebd70174e8e4648ea9bcae6405fb28636
 schema:
-  app: "0010"
-  analytics: "0005"
+  app: "002"
+  analytics: "001"
 ibge:
   catalogId: ibge-dtb-2025
   referenceYear: 2025

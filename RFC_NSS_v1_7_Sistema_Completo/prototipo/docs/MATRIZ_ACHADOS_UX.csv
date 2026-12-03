@@ -1,0 +1,45 @@
+﻿Achado;Área;Problema original ou risco observado;Critérios do catálogo;Severidade (1–5);Estado;Alteração ou decisão;Evidência;Verificação / pendência
+NAV-01;Desktop;Ação de navegação parecia texto sem superfície clicável;FT-019,FT-023;5;Corrigido;Menu superior com destinos destacados e botões reais;css/styles.css, js/main.js;browser_smoke
+NAV-02;Desktop;Menu superior dependia de rolagem horizontal na sugestão;FT-032,FT-033;5;Corrigido;Cinco destinos visíveis, sem overflow do menu;css/styles.css;ux_deep_smoke
+NAV-03;Mobile;Menu expandido empurrava todo o conteúdo para baixo;FT-036,FT-049,EXT-004;5;Corrigido;dialog modal fixo sem alterar altura de conteúdo;js/main.js;ux_deep_smoke
+NAV-04;Mobile;Menu não tinha fechamento óbvio ou pelo fundo;FT-006,EXT-007;5;Corrigido;"Fechar, fundo e Escape; foco restaurado";js/main.js;ux_deep_smoke
+NAV-05;Mobile;Menus público e privado concorriam no topo;FT-002,FT-033;4;Corrigido;Um menu reúne páginas públicas e ferramentas do perfil;js/main.js;ux_deep_smoke
+NAV-06;Mobile;Acesso às ações ficava dependente de descobrir menu escondido;FT-001,FT-010;5;Corrigido;Dois CTAs visíveis no primeiro quadro e acesso rápido;js/pages-public.js;ux_deep_smoke
+NAV-07;Mobile;Menu não respeitava modal acessível com foco isolado;EXT-002,EXT-007;5;Corrigido;showModal nativo, foco e Escape;js/main.js;ux_deep_smoke
+NAV-08;Mobile;Menu podia invadir área gestual inferior do telefone;FT-050,SW-040;4;Corrigido;Acionamento no cabeçalho, padding safe-area e modal superior;css/styles.css;Inspeção em dispositivo real pendente
+NAV-09;Mobile;Sem indicação clara de continuidade de leitura;FT-034,FT-050;3;Corrigido;Texto e seta para descer até notícias;js/pages-public.js;ux_deep_smoke
+NAV-10;Navegação;Foco não era previsivelmente restaurado após fechar menu;EXT-002,FT-039;5;Corrigido;Dialog nativo devolve foco ao botão Menu;js/main.js;ux_deep_smoke
+NAV-11;Desktop;Navegação global duplicada com menu lateral institucional;FT-002,SW-009;4;Corrigido;Apenas menu global e navegação secundária por domínio privado;js/main.js;Inspeção visual
+NAV-12;Mobile;Larguras pequenas poderiam causar overflow;FT-049,EXT-004;5;Corrigido;Reflow de 320 a 1440px;css/styles.css;ux_deep_smoke
+FOR-01;Formulários;Campos livres para enumerações conhecidas;FT-026,FT-027;5;Corrigido;Selects para finalidade, município, espécie, sexo, raça, castração;"js/pages-public.js; js/pages-private.js";browser_smoke
+FOR-02;Formulários;Texto livre bloqueado quando resposta é Outro;FT-028,FT-029;4;Corrigido;Campos condicionais de outra finalidade, espécie e raça;"js/pages-public.js; js/pages-private.js";ux_deep_smoke
+FOR-03;Endereço;Endereço sem pesquisa e seleção explícita;FT-008,FT-027;5;Corrigido;Combobox com opções fictícias e confirmação de seleção;"js/ui.js; js/main.js";ux_deep_smoke
+FOR-04;Endereço;Qualquer string poderia parecer endereço validado;FT-042,FT-043;5;Corrigido;Proibir submissão sem seleção real do catálogo local;js/main.js;ux_deep_smoke
+FOR-05;Endereço;Sugestões de endereço não eram operáveis por setas e Enter;EXT-002,EXT-005;4;Corrigido;Combobox aria-activedescendant e ArrowDown/Enter/Escape;js/main.js;ux_deep_smoke
+FOR-06;Endereço;Evento change apagava seleção escolhida na saída do campo;SW-017,SW-020;5;Corrigido;Seleção só é apagada quando a pesquisa é editada;js/main.js;ux_deep_smoke
+FOR-07;Formulários;Erro de campo removia referência de ajuda associada;EXT-005,FT-043;5;Corrigido;aria-describedby conserva hint e mensagem de erro;js/main.js;ux_deep_smoke
+FOR-08;Formulários;Mensagem customizada podia não ter relação semântica;EXT-005,FT-043;5;Corrigido;Rotina única setFieldError para validação e erros;js/main.js;ux_deep_smoke
+FOR-09;Veterinário;Opções internas apareciam como códigos técnicos na revisão;FT-054,SW-041;4;Corrigido;Resumo usa rótulos humanos para espécie/sexo/raça;js/pages-private.js;ux_deep_smoke
+FOR-10;Veterinário;Mudança de etapa podia descartar trabalho;FT-031,SW-018;5;Corrigido;Wizard mantém dados ao voltar;js/main.js;browser_smoke
+FOR-11;Veterinário;Idade desconhecida era confundida com valor zero;FT-038,SW-034;5;Corrigido;Não informado explícito no resumo e indicador;js/pages-private.js;browser_smoke
+FOR-12;Veterinário;Notificação histórica poderia sugerir bairros inferidos;SW-012,SW-034;5;Corrigido;"Granularidade apenas municipal; bairros indisponíveis";js/pages-private.js;browser_smoke
+FOR-13;Veterinário;Data de envio poderia substituir competência notificada;SW-034,SW-050;5;Corrigido;Data da Notificação como referência no formulário e documentação;js/pages-private.js;browser_smoke
+FOR-14;Veterinário;Troca de clínica podia transferir dados de outra unidade;FT-042,SW-023;5;Corrigido;Confirmação de descarte antes de trocar unidade;js/main.js;browser_smoke
+FOR-15;Formulários;Botões críticos sem revisão antes de concluir;FT-021,SW-023;5;Corrigido;Confirmação nativa e revisão em etapas;"js/main.js; js/pages-private.js";browser_smoke
+FOR-16;Formulários;Resultado de um envio simulado podia soar como transmissão real;SW-012,FT-039;5;Corrigido;Mensagem explícita sem transmissão em toda confirmação;"js/pages-public.js; js/main.js";browser_smoke
+MOD-01;Dialog;Confirmação personalizada sem inércia nativa de fundo;EXT-007,FT-044;5;Corrigido;Confirmar com HTMLDialogElement.showModal();js/main.js;browser_smoke
+MOD-02;Dialog;Feedback de permissão não apontava próximo destino;FT-034,SW-022;4;Corrigido;Negação com links para painel ou troca de perfil;js/main.js;browser_smoke
+SOB-01;Sobre;Equipe sem representação visual quando foto ausente;FT-013,EXT-008;4;Corrigido;Avatar SVG neutro, sem foto de pessoas inventada;"js/pages-public.js; css/styles.css";ux_deep_smoke
+SOB-02;Sobre;Hierarquia institucional pouco evidente;FT-018,SW-009;4;Parcial;Lista ordenada UENF, pró-reitorias, centros, laboratórios e NSS;js/pages-public.js;Homologação da sigla institucional
+CON-01;Dados;Filtros da prévia aparentavam consultar dados verdadeiros;SW-012,FT-039;5;Corrigido;Sinalização de números sintéticos e ausência de API real;js/pages-private.js;browser_smoke
+CON-02;Dados;Sem distinção entre zero e indisponibilidade;SW-034,FT-043;5;Corrigido;Fonte não publicada e indicador sem número falso;js/pages-private.js;browser_smoke
+CON-03;Gráficos;Valores gráficos apenas pela cor e formato;EXT-008,FT-037;4;Corrigido;Tabela alternativa com valores literais;js/pages-private.js;browser_smoke
+CON-04;Notícias;Textos pouco específicos e busca sem estado vazio;FT-035,FT-055;3;Corrigido;Notícias diferenciadas por assunto, busca e resultado vazio;js/pages-public.js;browser_smoke
+VIS-01;Visual;Identidade institucional sem foco e hierarquia adequados;FT-010,FT-016;4;Corrigido;Cabeçalho azul, borda dourada, CTA principal visível;css/styles.css;Inspeção visual
+VIS-02;Visual;Texto secundário e foco precisavam de verificação de contraste;EXT-001,EXT-002;5;Parcial;Cores de alto contraste e foco explícito;css/styles.css;Teste completo WCAG pendente
+VIS-03;Visual;Animação não respeitava preferências de movimento;EXT-010,FT-048;4;Corrigido;prefers-reduced-motion no CSS;css/styles.css;Teste de preferência
+VIS-04;Visual;Alvos de toque muito pequenos em menus e controles;FT-020,EXT-003;5;Parcial;Principais ações com tamanho >=44px;css/styles.css;Inspeção exaustiva de alvos pendente
+ENG-01;Segurança;Visualização por papel poderia ser confundida com controle de autorização real;SW-022,EXT-006;5;Backlog;Autorização verdadeira deve ser validada no backend;docs/BACKLOG_CODEX.md;Teste de integração obrigatório
+ENG-02;Desempenho;Protótipo não representa latência, falha e carga da API real;EXT-009,SW-019;4;Backlog;Implementar redes reais, estado de espera, fallback e Core Web Vitals;docs/BACKLOG_CODEX.md;Teste produção
+ENG-03;Acessibilidade;Testes automatizados não demonstram conformidade integral;FT-046,SW-049;5;Backlog;Teste de leitor de tela e usuários de tecnologias assistivas;docs/GUIA_DE_TESTES_COM_USUARIOS.md;Pesquisa e homologação
+ENG-04;Observabilidade;Métricas reais de erro não cabem num protótipo estático;FT-045,SW-048;3;Backlog;Instrumentação anônima conforme privacidade;docs/BACKLOG_CODEX.md;Métrica real

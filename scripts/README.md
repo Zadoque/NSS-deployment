@@ -166,6 +166,8 @@ Após a infraestrutura estar saudável, o menu inclui as operações de dados:
    atualizações por doença/ano;
 8. selecionar doenças/anos e executar Gold Serving, exigindo batch CNES
    `COMPLETED`.
+9. executar o item 21 para publicar a Gold clínica `VET_WEB_VERIFIED`.
+10. executar o item 22 para publicar `ESPORO_HISTORICAL_GABRIEL` da fonte versionada.
 
 Os comandos são executados dentro do serviço `pipeline` pelo Compose, usando o
 volume `pipeline_data`. A atualização SINAN é incremental e preserva o

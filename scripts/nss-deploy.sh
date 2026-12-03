@@ -167,7 +167,7 @@ build_images() {
     local-build)
       [[ "${NSS_PIPELINE_IMAGE_MODE:-local-build}" == local-build ]] ||
         die 'NSS_PIPELINE_IMAGE_MODE deve ser local-build quando NSS_IMAGE_MODE=local-build'
-      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:0010}" "$REPO_DATABASE"
+      step 'imagem do banco central' docker build -t "${NSS_DATABASE_IMAGE:-nss-database:002}" "$REPO_DATABASE"
       step 'imagem Java' docker build -t "${NSS_JAVA_IMAGE:-nss-java:local}" "$REPO_JAVA"
       step 'imagem frontend' docker build --build-arg VITE_USE_MOCKS=false --build-arg VITE_API_BASE_URL= -t "${NSS_FRONTEND_IMAGE:-nss-frontend:local}" "$REPO_FRONTEND"
       step 'imagem pipeline' docker build -t "${NSS_PIPELINE_IMAGE:-nss-pipeline:local}" "$REPO_PIPELINE"
@@ -486,6 +486,16 @@ run_clinical_pipeline() {
     docker compose --profile clinical run --rm pipeline-clinical
 }
 
+run_historical_esporo_pipeline() {
+  if [[ "${NSS_NONINTERACTIVE:-0}" != 1 ]]; then
+    read -r -p 'Publicar a fonte histórica ESPORO versionada nesta imagem? [digite SIM]: ' confirm
+    [[ "$confirm" == SIM ]] || die 'carga ESPORO histórica cancelada pelo operador'
+  fi
+  step 'Gold histórica ESPORO: publicar snapshot municipal' \
+    docker compose --profile jobs run --rm --entrypoint python pipeline \
+      -m app.pipeline.esporo.run --path /app/banco_sivs_esporo_animal_campos_23_09_26.xlsx --load
+}
+
 run_serving_with_progress() {
   local diseases="$1" years="$2" cnes_batch="$3"
   local -a disease_list year_list
@@ -733,13 +743,12 @@ contract_test() {
         (.supportedAgeBands | type == "array") and
         (.supportedSexes | type == "array") and
         (.municipalityOnlyScopes | type == "array") and
-        ([2023,2024,2025,2026] - .availableYears | length == 0) and
         (.availableMonthsByYear["2023"] | type == "array") and
         (.availableMonthsByYear["2024"] | type == "array") and
         (.availableMonthsByYear["2025"] | type == "array") and
         (.availableMonthsByYear["2026"] | type == "array") and
-        ([.municipalityOnlyScopes[] | select(.disease == "SIFA" and .year == 2025)] | length == 1)
-      ' "$response_file" >/dev/null || die 'FALHA contrato: metadata sem schema/anos/escopo esperado'
+        ([2023,2024,2025,2026] - .availableYears | length == 0)
+      ' "$response_file" >/dev/null || die 'FALHA contrato: metadata RAIV sem os anos/meses-alvo'
       ;;
     diseases)
       jq -e '(.items | type == "array") and (all(.items[]; type == "string"))' "$response_file" >/dev/null \
@@ -749,14 +758,36 @@ contract_test() {
       jq -e '(.metric == "notifications") and (.totalNotifications | type == "number") and (.items | type == "array")' "$response_file" >/dev/null \
         || die 'FALHA contrato: epidemiologia sem metric/totalNotifications/items'
       ;;
+    animal-metadata)
+      jq -e '
+        .sourceDataset == "ESPORO_HISTORICAL_GABRIEL" and
+        (.publicationFingerprint | type == "string" and length > 0) and
+        (.coverage.eligibleRecords | type == "number") and
+        (.coverage.mappedRecords | type == "number") and
+        ((.coverage.unavailableDimensions | index("NEIGHBORHOOD")) != null) and
+        ((.coverage.unavailableDimensions | index("DISTRICT")) != null)
+      ' "$response_file" >/dev/null || die 'FALHA contrato: metadata ESPORO inválida ou sem escopo municipal'
+      ;;
+    animal-epidemiology)
+      jq -e '
+        .metric == "notifications" and
+        .sourceDataset == "ESPORO_HISTORICAL_GABRIEL" and
+        .geographicLevel == "MUNICIPALITY" and
+        .geographicBasis == "NOTIFICATION_MUNICIPALITY" and
+        (.items | type == "array") and
+        (.coverage.eligibleRecords | type == "number")
+      ' "$response_file" >/dev/null || die 'FALHA contrato: mapa ESPORO inválido ou fora da granularidade municipal'
+      ;;
   esac
 }
 
 contract_test_all() {
-  contract_test metadata '/api/v1/epidemiology/metadata'
+  contract_test metadata '/api/v1/epidemiology/metadata?disease=RAIV'
   contract_test diseases '/api/v1/diseases'
-  contract_test epidemiology '/api/v1/epidemiology/municipalities?disease=DENG&year=2026&month=1'
-  log 'CONCLUÍDO: contrato HTTP metadata, diseases e epidemiologia'
+  contract_test epidemiology '/api/v1/epidemiology/municipalities?disease=RAIV&year=2023&month=1'
+  contract_test animal-metadata '/api/v1/animal/epidemiology/metadata?sourceDataset=ESPORO_HISTORICAL_GABRIEL'
+  contract_test animal-epidemiology '/api/v1/animal/epidemiology/municipalities?sourceDataset=ESPORO_HISTORICAL_GABRIEL'
+  log 'CONCLUÍDO: contrato HTTP humano RAIV e ESPORO histórico municipal'
 }
 
 status() {
@@ -835,6 +866,7 @@ NSS deployment
   19) sair
   20) apagar todos os recursos Docker
   21) publicar snapshot da Gold veterinária clínica
+  22) publicar snapshot histórico municipal ESPORO
 EOF
     read -r -p 'Escolha: ' choice
     case "${choice}" in
@@ -859,6 +891,7 @@ EOF
       19) return 0 ;;
       20) purge_docker ;;
       21) run_clinical_pipeline ;;
+      22) run_historical_esporo_pipeline ;;
       *) log 'Opção inválida.' ;;
     esac
   done

@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NSS – Núcleo de Situação de Saúde | UENF (sugestão)</title>
+<style>
+  :root{
+    --azul:#0b3a6e;--azul-escuro:#082a50;--azul-medio:#1a5a9e;--dourado:#c9a227;--verde:#1f7a5a;
+    --fundo:#eef2f7;--papel:#fff;--texto:#1d2733;--suave:#5b6b7d;--borda:#d5dde7;
+    --larg-lateral:268px;--alt-topo:68px;--escala:1;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:84px;font-size:calc(16px * var(--escala))}
+  body{font-family:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--fundo);color:var(--texto);line-height:1.55}
+  a{color:inherit;text-decoration:none}
+  svg{display:block}
+  body.contraste{--fundo:#000;--papel:#000;--texto:#fff;--suave:#ffe600;--borda:#fff;--azul:#000;--azul-escuro:#000;--azul-medio:#222;--dourado:#ffe600}
+  body.contraste .cartao>header,body.contraste .ind{background:#000}
+  body.contraste .cartao>header h2,body.contraste .ind strong,body.contraste .servico h3,body.contraste .noticia h3,body.contraste .contato dt{color:#ffe600}
+  body.contraste .lateral nav a{background:#000;border:1px solid #fff}
+  body.contraste .btn.cheio{color:#000}
+
+  /* TOPO FIXO */
+  .topo{position:fixed;top:0;left:0;right:0;height:var(--alt-topo);z-index:50;display:flex;background:var(--azul);color:#fff;border-bottom:3px solid var(--dourado);box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .logo{width:var(--larg-lateral);flex:none;display:flex;align-items:center;gap:10px;padding:0 14px;background:var(--azul-escuro)}
+  .logo svg{width:46px;height:46px;flex:none}
+  .logo .nome{display:flex;flex-direction:column;line-height:1.1}
+  .logo .nome strong{font-size:1.2rem;letter-spacing:.08em}
+  .logo .nome span{font-size:.62rem;opacity:.88;text-transform:uppercase;letter-spacing:.04em}
+  .menu-topo{flex:1;display:flex;align-items:stretch;overflow-x:auto;scrollbar-width:none}
+  .menu-topo::-webkit-scrollbar{display:none}
+  .menu-topo a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 16px;min-width:82px;font-size:.7rem;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:#dbe6f4;border-right:1px solid rgba(255,255,255,.08);transition:background .15s;white-space:nowrap}
+  .menu-topo a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .menu-topo a:hover,.menu-topo a.ativo{background:var(--azul-medio);color:#fff}
+  .menu-topo a.ativo{box-shadow:inset 0 -3px 0 var(--dourado)}
+  .acess{display:flex;align-items:center;gap:4px;padding:0 10px;border-left:1px solid rgba(255,255,255,.12)}
+  .acess button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;border-radius:3px;font-size:.74rem;font-weight:700;padding:4px 8px;cursor:pointer}
+  .acess button:hover{background:var(--azul-medio)}
+  .btn-menu{display:none;background:none;border:0;color:#fff;padding:0 14px;cursor:pointer}
+  .btn-menu svg{width:26px;height:26px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+
+  /* MENU VERTICAL FIXO */
+  .lateral{position:fixed;top:var(--alt-topo);bottom:0;left:0;width:var(--larg-lateral);z-index:40;background:var(--azul-escuro);overflow-y:auto;padding:14px 0 20px}
+  .lateral h2{font-size:.68rem;text-transform:uppercase;letter-spacing:.14em;color:#8fa8c8;padding:6px 18px 8px}
+  .lateral nav a{display:flex;align-items:center;justify-content:space-between;margin:0 0 3px;padding:12px 18px;background:linear-gradient(90deg,#103f78,#0d3566);color:#eaf1fa;font-size:.9rem;font-weight:500;border-left:5px solid transparent;border-top:1px solid rgba(255,255,255,.06);border-bottom:1px solid rgba(0,0,0,.25);transition:all .15s}
+  .lateral nav a::after{content:"›";font-size:1.2rem;opacity:.55}
+  .lateral nav a:hover{background:linear-gradient(90deg,#1a5a9e,#14498a);border-left-color:var(--dourado);padding-left:22px}
+  .lateral nav a.ativo{background:var(--azul-medio);border-left-color:var(--dourado);font-weight:700}
+  .lateral .rodape-lateral{margin:18px 14px 0;padding:12px;border:1px dashed rgba(255,255,255,.25);font-size:.76rem;color:#b9c9de;border-radius:4px}
+  .lateral .rodape-lateral strong{color:#fff;display:block;margin-bottom:2px}
+
+  /* ÁREA DE TRABALHO */
+  .area{margin-left:var(--larg-lateral);margin-top:var(--alt-topo);padding:22px clamp(16px,2.4vw,40px) 0;min-height:calc(100vh - var(--alt-topo))}
+  .trilha{font-size:.8rem;color:var(--suave);margin-bottom:12px}
+  .trilha b{color:var(--azul)}
+  .destaque{position:relative;overflow:hidden;border-radius:6px;color:#fff;background:radial-gradient(circle at 85% 20%,rgba(201,162,39,.35),transparent 45%),linear-gradient(120deg,var(--azul-escuro),var(--azul) 55%,var(--azul-medio));padding:clamp(26px,4vw,56px);display:grid;grid-template-columns:1.5fr 1fr;gap:28px;align-items:center;border-bottom:5px solid var(--dourado)}
+  .etiqueta{display:inline-block;font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;background:rgba(255,255,255,.14);padding:4px 10px;border-radius:2px;margin-bottom:12px}
+  .destaque h1{font-size:clamp(1.6rem,2.8vw,2.5rem);line-height:1.15;margin-bottom:12px;font-weight:700}
+  .destaque p{max-width:62ch;opacity:.94;margin-bottom:20px}
+  .botoes{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-block;padding:11px 22px;border-radius:3px;font-weight:600;font-size:.88rem;border:2px solid var(--dourado);cursor:pointer;transition:all .15s}
+  .btn.cheio{background:var(--dourado);color:#1d1600}
+  .btn.cheio:hover{background:#dcb73a}
+  .btn.vazado{color:#fff}
+  .btn.vazado:hover{background:rgba(255,255,255,.12)}
+  .destaque .selo{display:flex;justify-content:center}
+  .destaque .selo svg{width:min(250px,100%);height:auto}
+
+  .indicadores{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}
+  .ind{background:var(--papel);border:1px solid var(--borda);border-top:4px solid var(--azul);padding:16px 18px;border-radius:4px}
+  .ind:nth-child(2){border-top-color:var(--verde)}
+  .ind:nth-child(3){border-top-color:var(--dourado)}
+  .ind:nth-child(4){border-top-color:var(--azul-medio)}
+  .ind strong{display:block;font-size:1.25rem;color:var(--azul);line-height:1.2;margin-bottom:2px}
+  .ind span{font-size:.76rem;color:var(--suave);text-transform:uppercase;letter-spacing:.05em}
+
+  .grade{display:grid;grid-template-columns:2fr 1fr;gap:18px}
+  .cartao{background:var(--papel);border:1px solid var(--borda);border-radius:4px;margin-bottom:18px}
+  .cartao>header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:2px solid var(--azul);background:#f6f9fc}
+  .cartao>header h2{font-size:1rem;color:var(--azul);text-transform:uppercase;letter-spacing:.06em}
+  .cartao>header a{font-size:.8rem;color:var(--azul-medio);font-weight:600}
+  .cartao .corpo{padding:18px}
+  .corpo p+p{margin-top:10px}
+
+  .passos{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .passo{border:1px solid var(--borda);border-radius:4px;padding:16px;background:#fff;position:relative}
+  .passo .n{position:absolute;top:-12px;left:14px;background:var(--dourado);color:#1d1600;font-weight:800;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.85rem}
+  .passo .ico{width:46px;height:46px;border-radius:50%;background:#e4edf8;display:flex;align-items:center;justify-content:center;margin:6px 0 10px}
+  .passo .ico svg{width:24px;height:24px;stroke:var(--azul);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .passo h3{font-size:.95rem;color:var(--azul);margin-bottom:4px}
+  .passo p{font-size:.82rem;color:var(--suave)}
+
+  .painel{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:stretch}
+  .mapa{background:#dfe9f4;border:1px solid var(--borda);border-radius:4px;position:relative;min-height:230px;overflow:hidden}
+  .mapa svg{width:100%;height:100%}
+  .mapa .aviso-demo{position:absolute;left:8px;bottom:8px;background:rgba(8,42,80,.9);color:#fff;font-size:.68rem;padding:3px 8px;border-radius:2px;letter-spacing:.04em}
+  .legenda{list-style:none;font-size:.84rem}
+  .legenda li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--borda)}
+  .legenda li:last-child{border-bottom:0}
+  .legenda i{width:14px;height:14px;border-radius:50%;flex:none}
+
+  .doencas{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .doencas span{background:#e4edf8;color:var(--azul);font-size:.8rem;font-weight:600;padding:5px 12px;border-radius:20px}
+
+  .noticia{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--borda)}
+  .noticia:last-child{border-bottom:0;padding-bottom:0}
+  .noticia:first-child{padding-top:0}
+  .data{flex:none;width:58px;text-align:center;background:var(--azul);color:#fff;border-radius:3px;padding:6px 0;line-height:1.1}
+  .data b{display:block;font-size:1.3rem}
+  .data span{font-size:.66rem;text-transform:uppercase;letter-spacing:.08em}
+  .noticia h3{font-size:.95rem;color:var(--azul);margin-bottom:3px}
+  .noticia p{font-size:.84rem;color:var(--suave)}
+
+  .lista-simples li{list-style:none;padding:9px 0;border-bottom:1px dashed var(--borda);font-size:.86rem}
+  .lista-simples li:last-child{border-bottom:0}
+  .lista-simples b{color:var(--azul);display:block}
+  .avisos{background:#fff8e1;border:1px solid #e6d28a;border-left:5px solid var(--dourado);padding:14px 16px;font-size:.84rem;border-radius:3px;margin-bottom:18px;color:#3a2f00}
+  .contato dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:.85rem}
+  .contato dt{font-weight:700;color:var(--azul)}
+
+  footer{margin:8px calc(-1 * clamp(16px,2.4vw,40px)) 0;padding:20px clamp(16px,2.4vw,40px);background:var(--azul-escuro);color:#b9c9de;font-size:.8rem;border-top:3px solid var(--dourado);display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+  footer b{color:#fff}
+
+  @media (max-width:1100px){
+    .grade{grid-template-columns:1fr}
+    .indicadores{grid-template-columns:repeat(2,1fr)}
+    .destaque{grid-template-columns:1fr}
+    .destaque .selo{display:none}
+    .acess{display:none}
+  }
+  @media (max-width:820px){
+    :root{--larg-lateral:240px}
+    .btn-menu{display:block}
+    .logo{width:auto;padding-right:8px}
+    .logo .nome span{display:none}
+    .lateral{transform:translateX(-100%);transition:transform .25s}
+    .lateral.aberto{transform:none;box-shadow:6px 0 18px rgba(0,0,0,.4)}
+    .area{margin-left:0}
+    .passos,.painel{grid-template-columns:1fr}
+    .menu-topo a{min-width:70px;padding:0 10px}
+  }
+  @media (max-width:520px){.indicadores{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- MENU HORIZONTAL SUPERIOR (fixo, ícones) + LOGO -->
+<header class="topo">
+  <a class="logo" href="#inicio" aria-label="NSS – Núcleo de Situação de Saúde">
+    <!-- LOGO PROVISÓRIO: trocar pelo arquivo oficial, ex.: <img src="logo-nss.png" alt="Logo NSS"> -->
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path d="M32 3 56 12v18c0 14-10 25-24 31C18 55 8 44 8 30V12z" fill="#fff"/>
+      <path d="M32 7.5 52 15v15c0 12-8.5 21.5-20 27C20.5 51.500 12 42 12 30V15z" fill="#0b3a6e"/>
+      <path d="M32 17c-5.500 0-9.500 4-9.500 9.200 0 6.300 9.500 15.300 9.500 15.300s9.500-9 9.500-15.300C41.500 21 37.500 17 32 17z" fill="#c9a227"/>
+      <circle cx="32" cy="26" r="3.600" fill="#0b3a6e"/>
+      <path d="M15 46h9l3-5 5 9 3-6 3 2h12" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <span class="nome"><strong>NSS</strong><span>Núcleo de Situação de Saúde</span></span>
+  </a>
+  <button class="btn-menu" id="btnMenu" aria-label="Abrir menu lateral"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+
+  <nav class="menu-topo" aria-label="Menu principal">
+    <a href="#inicio" class="ativo"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Início</a>
+    <a href="#sobre"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.01"/></svg>Sobre</a>
+    <a href="#painel"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/></svg>Painel</a>
+    <a href="#saude-unica"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 6-8 11-8 11z"/></svg>Saúde Única</a>
+    <a href="https://nss.uenf.br/mapa" title="SINAN – Sistema de Informação de Agravos de Notificação"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><rect x="7" y="12" width="3" height="5"/><rect x="12" y="8" width="3" height="9"/><rect x="17" y="5" width="3" height="12"/></svg>SINAN</a>
+    <a href="#noticias"><svg viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M8 9h5M8 13h5"/></svg>Notícias</a>
+    <a href="#equipe"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-3.500 3-6 6.500-6s6.500 2.500 6.500 6"/><path d="M16 5a3 3 0 0 1 0 6M18 14c2 .8 3.500 2.800 3.500 6"/></svg>Equipe</a>
+    <a href="#contato"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>Contato</a>
+    <a href="#acesso"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.500 3.500-7 8-7s8 2.500 8 7"/></svg>Entrar</a>
+  </nav>
+  <div class="acess" aria-label="Acessibilidade">
+    <button id="aMais" title="Aumentar texto">A+</button>
+    <button id="aMenos" title="Diminuir texto">A−</button>
+    <button id="aCont" title="Alto contraste">◐</button>
+  </div>
+</header>
+
+<!-- MENU VERTICAL LATERAL (fixo, barras horizontais) -->
+<aside class="lateral" id="lateral">
+  <h2>Navegação</h2>
+  <nav aria-label="Menu lateral">
+    <a href="#inicio" class="ativo">Página inicial</a>
+    <a href="#sobre">O que é o NSS</a>
+    <a href="#como-funciona">Como funciona</a>
+    <a href="#saude-unica">Saúde Única</a>
+    <a href="#painel">Painel cartográfico</a>
+    <a href="https://nss.uenf.br/mapa" title="Sistema de Informação de Agravos de Notificação">SINAN</a>
+    <a href="#painel">Fontes de dados</a>
+    <a href="#doencas">Agravos monitorados</a>
+    <a href="#parcerias">Parcerias</a>
+    <a href="#equipe">Equipe</a>
+    <a href="#noticias">Notícias</a>
+    <a href="#contato">Fale conosco</a>
+  </nav>
+  <div class="rodape-lateral">
+    <strong>Onde estamos</strong>
+    1º andar do Hospital Veterinário da UENF, Campos dos Goytacazes/RJ
+  </div>
+</aside>
+
+<!-- ÁREA DE TRABALHO -->
+<main class="area" id="inicio">
+  <div class="trilha">UENF &rsaquo; CCTA &rsaquo; <b>Núcleo de Situação de Saúde</b> &rsaquo; Página inicial</div>
+
+  <section class="destaque">
+    <div>
+      <span class="etiqueta">Sala de Situação de Saúde · UENF</span>
+      <h1>Inteligência em saúde para antecipar riscos, em humanos e animais</h1>
+      <p>O NSS reúne em um só espaço dados de saúde pública e de sanidade animal, acompanhando notificações e ocorrências de doenças para apoiar gestores e agilizar planos de contingência diante de surtos e zoonoses.</p>
+      <div class="botoes">
+        <a class="btn cheio" href="#painel">Acessar o painel</a>
+        <a class="btn vazado" href="#sobre">Conheça o núcleo</a>
+      </div>
+    </div>
+    <div class="selo" aria-hidden="true">
+      <svg viewBox="0 0 200 200">
+        <circle cx="100" cy="100" r="92" fill="none" stroke="#c9a227" stroke-width="3" opacity=".7"/>
+        <circle cx="100" cy="100" r="76" fill="rgba(255,255,255,.08)"/>
+        <path d="M100 42c-18 0-32 13-32 30 0 21 32 50 32 50s32-29 32-50c0-17-14-30-32-30z" fill="#fff" opacity=".95"/>
+        <circle cx="100" cy="72" r="11" fill="#0b3a6e"/>
+        <path d="M46 140h32l10-18 16 34 10-20 8 4h32" fill="none" stroke="#c9a227" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="indicadores" aria-label="Destaques">
+    <div class="ind"><strong>Tempo real</strong><span>Notificações e ocorrências</span></div>
+    <div class="ind"><strong>Saúde Única</strong><span>Humana · animal · ambiental</span></div>
+    <div class="ind"><strong>SINAN / PySUS</strong><span>Fonte inicial de dados</span></div>
+    <div class="ind"><strong>Hospital Veterinário</strong><span>1º andar · UENF Campos</span></div>
+  </section>
+
+  <div class="grade">
+    <div>
+      <section class="cartao" id="sobre">
+        <header><h2>O que é o NSS</h2></header>
+        <div class="corpo">
+          <p>Uma sala de situação de saúde funciona como um centro de inteligência: reúne registros de doenças, nascimentos, óbitos e atendimentos em unidades de saúde para que uma equipe técnica identifique tendências e riscos antes que se agravem, apoiando decisões de gestores.</p>
+          <p>A iniciativa é coordenada a partir do Laboratório de Sanidade Animal (LSA), do Centro de Ciências e Tecnologias Agropecuárias (CCTA) da UENF, e apresentada pelo professor Marcio Folly. O núcleo está em fase inicial de implantação.</p>
+        </div>
+      </section>
+
+      <section class="cartao" id="como-funciona">
+        <header><h2>Como funciona</h2></header>
+        <div class="corpo passos">
+          <div class="passo"><span class="n">1</span>
+            <div class="ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.700 3.600 3 8 3s8-1.300 8-3V6"/><path d="M4 12c0 1.700 3.600 3 8 3s8-1.300 8-3"/></svg></div>
+            <h3>Coleta de dados</h3><p>Integração de sistemas públicos sobre doenças, nascimentos, óbitos e atendimentos em unidades de saúde e clínicas veterinárias.</p></div>
+          <div class="passo"><span class="n">2</span>
+            <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 20V4"/><path d="M4 20h16"/><path d="m7 15 4-5 3 3 5-7"/></svg></div>
+            <h3>Análise técnica</h3><p>Equipe multidisciplinar examina gráficos, mapas e tabelas para identificar riscos e problemas em crescimento.</p></div>
+          <div class="passo"><span class="n">3</span>
+            <div class="ico"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+            <h3>Ação rápida</h3><p>Antecipação de surtos e direcionamento de equipes e recursos às áreas mais afetadas.</p></div>
+        </div>
+      </section>
+
+      <section class="cartao" id="painel">
+        <header><h2>Painel cartográfico</h2><a href="#acesso">Entrar no painel</a></header>
+        <div class="corpo">
+          <div class="painel">
+            <div class="mapa" role="img" aria-label="Ilustração de mapa com focos de ocorrência">
+              <svg viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+                <rect width="400" height="260" fill="#dfe9f4"/>
+                <path d="M30 60 120 25l90 18 70-12 80 40-15 90-60 55-90 18-100-22-50-70z" fill="#f3f7fb" stroke="#8fa8c8" stroke-width="2"/>
+                <path d="M120 25 130 120 90 190M210 43l-20 90-60 45M280 31l-30 100 55 50M130 120l120 13M90 190l100 10" stroke="#b8c8dc" stroke-width="1.500" fill="none"/>
+                <circle cx="150" cy="90" r="22" fill="#c9a227" opacity=".45"/><circle cx="150" cy="90" r="7" fill="#c9a227"/>
+                <circle cx="240" cy="150" r="30" fill="#b3342f" opacity=".35"/><circle cx="240" cy="150" r="9" fill="#b3342f"/>
+                <circle cx="95" cy="160" r="16" fill="#1f7a5a" opacity=".4"/><circle cx="95" cy="160" r="6" fill="#1f7a5a"/>
+                <circle cx="300" cy="80" r="14" fill="#1a5a9e" opacity=".4"/><circle cx="300" cy="80" r="5" fill="#1a5a9e"/>
+              </svg>
+              <span class="aviso-demo">Modo demonstração · dados sintéticos</span>
+            </div>
+            <ul class="legenda">
+              <li><i style="background:#b3342f"></i>Alta concentração de casos</li>
+              <li><i style="background:#c9a227"></i>Atenção / em crescimento</li>
+              <li><i style="background:#1f7a5a"></i>Situação controlada</li>
+              <li><i style="background:#1a5a9e"></i>Notificação animal (zoonoses)</li>
+            </ul>
+          </div>
+          <p style="margin-top:14px;font-size:.86rem;color:var(--suave)">Mapas, filtros e tabelas com acesso autenticado. A fonte inicial dos dados é o SINAN, processado por pipeline com PySUS. Integrações de contingência, logística e saúde humana, animal e ambiental estão em planejamento.</p>
+        </div>
+      </section>
+
+      <section class="cartao" id="saude-unica">
+        <header><h2>Saúde Única</h2></header>
+        <div class="corpo">
+          <p>O diferencial do NSS é monitorar lado a lado a saúde humana e a saúde animal, conforme o conceito de Saúde Única, que reconhece a ligação entre a saúde de pessoas, animais e meio ambiente. Isso é decisivo nas zoonoses, doenças transmitidas entre animais e seres humanos, em que a notificação rápida acelera o plano de contingência.</p>
+          <div class="doencas" id="doencas">
+            <span>Dengue</span><span>Síndromes gripais</span><span>Raiva animal</span><span>Zoonoses</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div>
+      <section class="cartao" id="noticias">
+        <header><h2>Notícias</h2><a href="https://uenf.br/portal/categoria/noticias/">Portal UENF</a></header>
+        <div class="corpo">
+          <article class="noticia">
+            <div class="data"><b>27</b><span>ago/26</span></div>
+            <div><h3>Sala de Situação de Saúde no Hospital Veterinário</h3><p>Espaço no 1º andar monitora doenças humanas e animais em tempo real. Matéria da ASCOM/UENF.</p></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="cartao" id="parcerias">
+        <header><h2>Parcerias</h2></header>
+        <div class="corpo">
+          <ul class="lista-simples">
+            <li><b>Prefeituras da região</b>Contato direto para apoiar planos de contingência; parceria com a Prefeitura de Campos dos Goytacazes em estabelecimento.</li>
+            <li><b>CCT / UENF</b>Estagiários desenvolvem a ferramenta de análise de dados em tempo real.</li>
+            <li><b>Equipe futura</b>Ampliação com epidemiologistas, sanitaristas e outros profissionais.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="cartao" id="equipe">
+        <header><h2>Equipe</h2></header>
+        <div class="corpo">
+          <ul class="lista-simples">
+            <li><b>Prof. Marcio Folly</b>Laboratório de Sanidade Animal (LSA/CCTA)</li>
+            <li><b>Estagiários do CCT</b>Desenvolvimento do painel de dados</li>
+          </ul>
+        </div>
+      </section>
+
+      <div class="avisos"><strong>Aviso:</strong> o painel opera em fase inicial e pode exibir dados de demonstração. Não use para decisões clínicas.</div>
+
+      <section class="cartao contato" id="contato">
+        <header><h2>Contato</h2></header>
+        <div class="corpo">
+          <dl>
+            <dt>Local</dt><dd>Hospital Veterinário da UENF, 1º andar</dd>
+            <dt>Endereço</dt><dd>Av. Alberto Lamego, 2000, Parque Califórnia, Campos dos Goytacazes/RJ · CEP 28013-602</dd>
+            <dt>UENF</dt><dd>(22) 2739-7119 · uenf@uenf.br<br><small>(Assessoria de Comunicação; incluir contato próprio do NSS)</small></dd>
+          </dl>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer id="acesso">
+    <span><b>NSS – Núcleo de Situação de Saúde</b> · Universidade Estadual do Norte Fluminense Darcy Ribeiro</span>
+    <span>nss.uenf.br · Página de sugestão</span>
+  </footer>
+</main>
+
+<script>
+  const lateral=document.getElementById('lateral');
+  document.getElementById('btnMenu').addEventListener('click',()=>lateral.classList.toggle('aberto'));
+  lateral.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{
+    lateral.classList.remove('aberto');
+    lateral.querySelectorAll('a').forEach(x=>x.classList.remove('ativo'));
+    a.classList.add('ativo');
+  }));
+  const topo=document.querySelectorAll('.menu-topo a');
+  topo.forEach(a=>a.addEventListener('click',()=>{topo.forEach(x=>x.classList.remove('ativo'));a.classList.add('ativo');}));
+  let esc=1;const r=document.documentElement;
+  document.getElementById('aMais').onclick=()=>{esc=Math.min(1.3,esc+.1);r.style.setProperty('--escala',esc)};
+  document.getElementById('aMenos').onclick=()=>{esc=Math.max(.85,esc-.1);r.style.setProperty('--escala',esc)};
+  document.getElementById('aCont').onclick=()=>document.body.classList.toggle('contraste');
+</script>
+</body>
+</html>

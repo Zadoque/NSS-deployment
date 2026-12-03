@@ -1,136 +1,46 @@
-# Contrato HTTP - NSS API v1
+# API NSS v1 — contrato-alvo v1.7
 
-Status: **normativo para NSS 1.0**  
-Prefixo: `/api/v1`
+Status: contrato-alvo. A RFC NSS v1.7 é a autoridade funcional do projeto; seu delta mantém a API/OpenAPI herdada da v1.6 sem mudança automática de rota.
 
-Este contrato define a interface entre `nss-front-end` e o backend Java. Ele não define a implementação interna do Spring nem o schema físico do PostgreSQL.
+## Fontes e versões
 
-## Princípios
+- RFC funcional/UX vigente: `RFC_NSS_v1_7_Sistema_Completo/RFC_NSS_v1_7_Completo.md`.
+- OpenAPI do RFC preservado: [`openapi-nss-v1.6-rfc.yaml`](openapi-nss-v1.6-rfc.yaml).
+- OpenAPI-alvo após a regra textual v1.7 sobre município de notificação: [`openapi-nss-v1.7-contract.yaml`](openapi-nss-v1.7-contract.yaml).
+- OpenAPI Java: [`openapi-nss-v1.7-backend.yaml`](openapi-nss-v1.7-backend.yaml), inventário da implementação para comparar com o alvo.
+- Versão da API HTTP continua `/api/v1`; `1.7` identifica o documento de release, não o namespace da API.
 
-- O frontend nunca consulta PostgreSQL ou Parquet diretamente.
-- O Java executa as agregações analíticas; o frontend apenas apresenta os valores recebidos.
-- A métrica exposta pela V1.0 é **notificações** até que exista regra epidemiológica formal de casos confirmados por agravo.
-- A geografia da V1.0 é a da **notificação**.
-- `0` é diferente de cobertura indisponível.
-- Endpoints epidemiológicos exigem access token válido.
+O delta v1.7 preserva o OpenAPI herdado quando não o contradiz. A regra textual mais específica da v1.7 prevalece: a ficha clínica distingue município de notificação do contexto de residência/exposição. Por isso, o contrato 1.7 acrescenta `notificationMunicipalityIbge` ao request clínico; a cópia v1.6 continua intacta. O YAML do backend é inventário, não oráculo.
 
-## Autenticação
+## Consulta humana
 
-Detalhes completos em `auth-v1.md`.
+As rotas e filtros normativos são os do OpenAPI RFC v1.6 preservado pela v1.7. Consultas humanas usam município/unidade de notificação conforme granularidade prevista para SINAN. A competência vem de `DT_NOTIFIC`; cobertura indisponível não equivale a zero. A autorização deve respeitar `map.human.view` e as regras de escopo da RFC.
 
-### `POST /api/v1/auth/login`
+| Operação | Parâmetros principais | Resultado |
+|---|---|---|
+| `GET /api/v1/epidemiology/municipalities` | `disease`, `year`, `month`; filtros opcionais `sex`, `ageBand`, `uf`, `region` | municípios de notificação |
+| `GET /api/v1/epidemiology/districts` | `disease`, `year`, `month`, `municipality` | distritos, com estado de cobertura explícito |
+| `GET /api/v1/epidemiology/neighborhoods` | `disease`, `year`, `month`, `municipality`, `district` | bairros/localidades da unidade notificadora |
+| `GET /api/v1/epidemiology/metadata` | `disease` e `year` opcionais | anos, meses, geografia e fingerprint publicados |
+| `GET /api/v1/epidemiology/export` | filtros de consulta e `geography` | CSV agregado com metadados |
 
-Request:
+O contrato não promete que todo ano civil esteja publicado. A disponibilidade deve ser lida nos metadados do snapshot; a solicitação desta validação é RAIV 2023–2026, com 2026 parcial conforme a fonte disponível. Isso é critério desta rodada, não regra permanente da API.
 
-```json
-{"email":"usuario@exemplo.br","password":"senha"}
-```
+## Consulta animal e ESPORO
 
-Response `200`:
+As fontes são consultadas separadamente. Não somar fonte histórica e clínica.
 
-```json
-{"accessToken":"<jwt>","tokenType":"Bearer","expiresIn":900}
-```
+| Operação | Parâmetros | Escopo |
+|---|---|---|
+| `GET /api/v1/animal/epidemiology/summary` | `sourceDataset` obrigatório; `competence` e `speciesCode` opcionais | resumo da fonte explicitada |
+| `GET /api/v1/animal/epidemiology/municipalities` | `sourceDataset` obrigatório; `competence` opcional | mapa por município de notificação |
+| `GET /api/v1/animal/epidemiology/metadata` | `sourceDataset` obrigatório | fingerprint, anos e completude da fonte |
+| `GET /api/v1/animal/epidemiology/export` | `sourceDataset` obrigatório; `competence` opcional | CSV com proveniência e cobertura |
 
-O refresh token não aparece no JSON; ele é enviado em cookie HttpOnly/Secure.
+O alvo define fonte histórica `ESPORO_HISTORICAL_GABRIEL` separada da Gold clínica `VET_WEB_VERIFIED`. As duas publicam somente município de notificação, usam `Data da Notificação` como competência e não derivam bairro/distrito por CNES. Idade ausente permanece no total como não informada. Bairro e distrito são dimensões indisponíveis, nunca buckets com zero.
 
-### `POST /api/v1/auth/refresh`
+As respostas-alvo incluem `sourceDataset`, fingerprint de publicação, base e nível geográfico e metadados de cobertura/qualidade. O detalhe normativo está no OpenAPI RFC; nenhuma falha de cobertura deve ser mascarada como consulta válida com total zero.
 
-Sem body. O navegador envia o refresh cookie. Response `200` possui o mesmo formato do login e rotaciona o refresh token.
+## Verificação integrada
 
-### `POST /api/v1/auth/logout`
-
-Revoga o refresh corrente, remove o cookie e retorna `204`.
-
-## Doenças
-
-### `GET /api/v1/diseases`
-
-Retorna somente doenças efetivamente habilitadas no backend/banco. Toxoplasmose não deve aparecer até que a base/código correto tenha sido validado.
-
-```json
-{"items":[{"code":"DENG","name":"Dengue"},{"code":"FMAC","name":"Febre Maculosa"}]}
-```
-
-## Filtros analíticos comuns
-
-- `disease`: obrigatório;
-- `year`: obrigatório;
-- `month`: obrigatório, `1..12`;
-- `sex`: opcional; valores de UI `M` ou `F`; omitido significa Todos;
-- `ageBand`: opcional; omitido significa Todos.
-
-Códigos de faixa etária V1:
-
-```text
-LT1
-01_04
-05_09
-10_14
-15_19
-20_39
-40_59
-60_64
-65_69
-70_74
-75_79
-80_PLUS
-```
-
-A categoria técnica `NI` existe nos dados mas não precisa ser opção explícita de filtro. Ao omitir `ageBand`, registros `NI` permanecem no total.
-
-## Resposta geográfica comum
-
-```json
-{
-  "metric":"notifications",
-  "geography":"MUNICIPALITY",
-  "filters":{"disease":"DENG","year":2026,"month":1,"sex":"F","ageBand":"20_39"},
-  "coverage":{"status":"AVAILABLE"},
-  "items":[{"code":"3301009","name":"Campos dos Goytacazes","notificationsTotal":127}]
-}
-```
-
-`coverage.status` aceita na V1:
-
-- `AVAILABLE`: consulta válida e coberta; `notificationsTotal=0` significa zero;
-- `UNAVAILABLE`: a fonte/versão não cobre aquela geografia ou dimensão;
-- `PARTIAL`: há cobertura parcial conhecida e o frontend deve sinalizá-la.
-
-Quando `UNAVAILABLE`, a API não deve fabricar itens com zero.
-
-## Municípios
-
-### `GET /api/v1/epidemiology/municipalities`
-
-Filtros comuns. O escopo da NSS 1.0 cobre as UFs e municípios nacionais publicados pela pipeline. A semântica é **município da notificação**. A validação de referência deve cobrir os 92 municípios do Estado do Rio de Janeiro.
-
-## Distritos nacionais
-
-### `GET /api/v1/epidemiology/districts`
-
-Parâmetro adicional `municipality`, obrigatório. `geography` deve ser `DISTRICT`.
-
-Para municípios sem cobertura intramunicipal, retornar `200` com `coverage.status=UNAVAILABLE`, não uma lista de zeros.
-
-## Bairros/localidades nacionais
-
-### `GET /api/v1/epidemiology/neighborhoods`
-
-Parâmetros adicionais: `municipality` e `district`, obrigatórios. `geography` deve ser `NEIGHBORHOOD`.
-
-A métrica representa a localização territorial da **unidade notificadora**, não residência do paciente.
-
-## Erros
-
-Formato mínimo:
-
-```json
-{"code":"INVALID_FILTER","message":"Filtro inválido."}
-```
-
-Códigos HTTP mínimos: `400`, `401`, `403`, `404`, `409`, `500`. Erros internos não expõem stack trace ou segredo.
-
-## Compatibilidade futura
-
-Seleção simultânea de várias faixas etárias não entra na UI V1.0. O desenho do Java/PostgreSQL deve permitir futura lista/`IN (...)`, sem pré-calcular todas as combinações possíveis na pipeline.
+`NSS_ENV_FILE=... ./scripts/nss-deploy.sh contract-test` valida autenticação e a forma das respostas humanas/animais do snapshot corrente. A validação de dados deve ainda reconciliar totais API/exportação com PostgreSQL por SQL e registrar os resultados; a existência do endpoint não comprova cobertura da série.

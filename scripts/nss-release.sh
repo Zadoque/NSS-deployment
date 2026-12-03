@@ -86,8 +86,8 @@ validate_schema() {
   analytics_version=$(manifest_value schema analytics)
   app_version=${app_version//\"/}
   analytics_version=${analytics_version//\"/}
-  [[ "$app_version" =~ ^[0-9]{4}$ ]] || die 'schema.app deve ser uma versão de quatro dígitos'
-  [[ "$analytics_version" =~ ^[0-9]{4}$ ]] || die 'schema.analytics deve ser uma versão de quatro dígitos'
+  [[ "$app_version" =~ ^[0-9]{3,4}$ ]] || die 'schema.app deve ter três ou quatro dígitos'
+  [[ "$analytics_version" =~ ^[0-9]{3,4}$ ]] || die 'schema.analytics deve ter três ou quatro dígitos'
 }
 
 schema_values() {

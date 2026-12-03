@@ -1,0 +1,18 @@
+{
+  "criteria": 120,
+  "findings": 44,
+  "statuses": {
+    "Homologação": 2,
+    "HTML parcial": 30,
+    "HTML validado": 48,
+    "Backend + HTML": 26,
+    "Condicional": 3,
+    "Pesquisa necessária": 10,
+    "Não aplicável literal": 1
+  },
+  "findings_status": {
+    "Corrigido": 37,
+    "Parcial": 3,
+    "Backlog": 4
+  }
+}

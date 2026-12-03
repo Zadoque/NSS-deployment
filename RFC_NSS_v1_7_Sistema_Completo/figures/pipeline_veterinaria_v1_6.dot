@@ -1,0 +1,12 @@
+digraph VET16 {
+ graph [rankdir=LR, fontname="DejaVu Sans", fontsize=14, labelloc="t", label="ESPORO 1.6 • duas fontes, publicação municipal, sem inferência por CNES", bgcolor="white", nodesep="0.5", ranksep="0.7", pad="0.25"];
+ node [shape=box,style="rounded,filled",fontname="DejaVu Sans",fontsize=10,color="#C9DAE6",fillcolor="#F2F7FB",fontcolor="#213B50",margin="0.15,0.11"];
+ edge [color="#688FA9",penwidth=1.5,arrowsize=0.65];
+ hist [label="Planilha Gabriel\n258 linhas brutas\nData da Notificação\nidade NI • raça preservada", fillcolor="#DCEAF5"];
+ web [label="Notificações clínicas\n6 etapas e revisão\nmunicípio declarado", fillcolor="#DCEAF5"];
+ hist_gold [label="Gold histórica\nESPORO_HISTORICAL_GABRIEL\n5 dimensões preservadas\n+ completude versionada", fillcolor="#E8F4EC"];
+ web_gold [label="Gold clínica\nVET_WEB_VERIFIED\nrevisão/cancelamento\nsem duplicação implícita", fillcolor="#E8F4EC"];
+ api [label="Java / API protegida\nsourceDataset obrigatório\ngeographicLevel=MUNICIPALITY\npublicationFingerprint",fillcolor="#EDF3FF"];
+ ui [label="React / Boletins / CSV\nmunicípio de notificação\nidade Não informado\nbairro e distrito indisponíveis",fillcolor="#FDF4E7"];
+ hist -> hist_gold; web -> web_gold; hist_gold -> api; web_gold -> api; api -> ui;
+ }

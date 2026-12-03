@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {join} from 'node:path';
+const base=new URL('../',import.meta.url);
+const read=p=>readFileSync(new URL(p,base),'utf8');
+const files=['index.html','css/styles.css','js/data.js','js/ui.js','js/pages-public.js','js/pages-private.js','js/main.js','js/app.bundle.js'];
+for(const file of files)assert(read(file).length>100,`${file} deve existir e não estar vazio`);
+const html=read('index.html');const css=read('css/styles.css');const data=read('js/data.js');const main=read('js/main.js');const privatePages=read('js/pages-private.js');
+assert.match(html,/lang="pt-BR"/);
+assert.match(html,/class="skip-link"/);
+assert.match(html,/id="announcer"/);
+assert.match(html,/app\.bundle\.js/);
+assert.equal((data.match(/\['(INVITATION|PASSWORD_RESET|VERIFY_EMAIL|ACCESS_REQUEST_RECEIVED|ACCESS_REQUEST_REVIEW|ACCESS_APPROVED|ACCESS_DENIED|BULLETIN_PENDING_REVIEW|FILE_RECEIVED|VET_NOTIFICATION_RECEIPT)'/g)||[]).length,10);
+for(const role of ['CHEFE_GERAL','ADMINISTRADOR','AGENTE_EPIDEMIOLOGICO','ANALISTA_DADOS','ESCRITOR_CHEFE','ESCRITOR','REPRESENTANTE_CLINICA','REPRESENTANTE_MUNICIPAL','USUARIO_COMUM'])assert(data.includes(role),`papel ${role}`);
+for(const id of ['m1','m2','m3','m4','m5'])assert(data.includes(`id:'${id}'`),`trinca ${id}`);
+for(const [label,criterion] of [['municipio','Municipal exclusivamente'],['idade','Não informado'],['fontes','VET_WEB_VERIFIED'],['territorios','Bairro e distrito']])assert(privatePages.includes(criterion),`ESPORO: ${label}`);
+assert.match(css,/prefers-reduced-motion/);
+assert.match(css,/min-height:44px/);
+assert.match(css,/#174a7e/i);
+assert.match(main,/aria-modal/);
+assert.match(main,/setRange|setSelectionRange/);
+assert.match(main,/role=dialog/);
+assert.match(main,/document\.title/);
+assert(!main.includes('fetch('),'não há fetch de dados reais na prévia');
+assert(!main.includes('localStorage'),'a prévia não persiste informações de testes em navegador');
+const catalog=read('docs/MATRIZ_CATALOGO_120.csv');
+for(const prefix of ['FT','SW','EXT']){const amount=prefix==='FT'?60:prefix==='SW'?50:10;for(let i=1;i<=amount;i++){const id=`${prefix}-${String(i).padStart(3,'0')}`;assert(catalog.includes(id),`recomendação ${id} rastreada`);}}
+console.log('Testes estáticos aprovados: fontes, fluxo, UX e catálogo completo de 120 itens.');

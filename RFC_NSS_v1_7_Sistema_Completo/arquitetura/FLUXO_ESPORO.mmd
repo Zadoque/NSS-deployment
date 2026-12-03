@@ -1,0 +1,11 @@
+flowchart LR
+ H[ESPORO planilha histórica] --> B1[Bronze restrita]
+ B1 --> S1[Silver validada]
+ S1 --> G1[Gold histórica municipal]
+ C[Notificação clínica verificada] --> B2[Eventos operacionais]
+ B2 --> S2[Extração e validação]
+ S2 --> G2[Gold clínica municipal]
+ G1 --> M[Metadados por fonte e fingerprint]
+ G2 --> M
+ M --> A[API: seleção explícita de fonte]
+ A --> U[Mapa municipal + tabela acessível]

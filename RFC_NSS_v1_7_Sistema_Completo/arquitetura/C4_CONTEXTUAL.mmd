@@ -1,0 +1,13 @@
+flowchart LR
+ C[Cidadão e visitantes] --> FE[Portal React NSS]
+ OP[Profissionais, clínicas e municípios] --> FE
+ FE --> API[API NSS Java]
+ API --> PG[(PostgreSQL operacional e analítico)]
+ API --> RS[(Redis de sessões, rate limits e caches)]
+ PIPE[Pipeline Python] --> PG
+ SINAN[SINAN / PySUS] --> PIPE
+ CNES[CNES / IBGE] --> PIPE
+ ESP[ESPORO histórica restrita] --> PIPE
+ CLI[Notificações veterinárias verificadas] --> API
+ API --> MAIL[Outbox e SMTP]
+ API --> OBS[Logs, métricas e auditoria]

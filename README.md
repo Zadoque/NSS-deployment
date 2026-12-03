@@ -25,6 +25,7 @@ flowchart LR
   Jobs --> CNES[CNES batch]
   Jobs --> SINAN[Parquet SINAN]
   Jobs --> Gold[Gold Serving]
+  Jobs --> Esporo[ESPORO histórica]
   Gold --> PG[(PostgreSQL analytics)]
   Java --> PG
   Java --> R1[(Redis sessions)]
@@ -57,7 +58,7 @@ NSS-pipeline/
 
 O bootstrap não troca branches nem atualiza repositórios. O manifesto
 [`releases.yaml`](releases.yaml) fixa a branch e o commit de cada componente e
-exige app `0010` e analytics `0005`. O pré-voo verifica os commits e a limpeza
+exige app `002` e analytics `001`. O pré-voo verifica os commits e a limpeza
 dos arquivos rastreados; aceita checkout detached somente no SHA fixado. A
 inicialização aplica as migrations e valida tabelas, versões e grants antes de
 iniciar o Java. `nss-release.sh sync` é um comando explícito separado.
@@ -132,9 +133,14 @@ frontend/Caddy/Prometheus/Grafana e executa o smoke test HTTP.
 
 O runner `pipeline-clinical` é acionado pelo item 21 do menu ou por
 `docker compose --profile clinical run --rm pipeline-clinical`; ele lê somente
-a view clínica sanitizada e publica o snapshot atual. A carga SINAN Serving
+a view clínica sanitizada e publica o snapshot atual como `VET_WEB_VERIFIED`.
+A carga SINAN Serving
 permanece no item 13. A auditoria funcional do frontend fica para a sessão
 posterior; aqui valida-se somente build, inicialização e healthcheck.
+
+A carga histórica municipal de ESPORO é separada da clínica e executada pelo
+item 22 do menu. A fonte planilhada fica versionada na imagem da Pipeline; o
+runner publica `ESPORO_HISTORICAL_GABRIEL` e não usa CNES para inferir bairro.
 
 Para validar o contrato materializado após uma publicação, execute:
 
@@ -142,13 +148,13 @@ Para validar o contrato materializado após uma publicação, execute:
 NSS_ENV_FILE=/etc/nss/deployment.env ./scripts/nss-deploy.sh contract-test
 ```
 
-Essa etapa autentica, testa `/api/v1/epidemiology/metadata`, `/api/v1/diseases` e uma
-consulta epidemiológica, valida o JSON com `jq` e registra p95 separado para
-metadata e diseases. `NSS_CONTRACT_BASE_URL` permite repetir o mesmo teste via
+Essa etapa autentica, testa metadata humana RAIV, doenças, consulta humana RAIV
+e metadata/mapa da ESPORO histórica, valida o JSON com `jq` e registra p95 por
+operação. `NSS_CONTRACT_BASE_URL` permite repetir o mesmo teste via
 ngrok; `NSS_CONTRACT_SAMPLES` controla o número de amostras. HTTP diferente de
 200 é reportado como erro de aplicação, código 28 como timeout e falha de
-conexão como erro de transporte. A validação exige os anos 2023–2026 e
-SIFA/2025 em `municipalityOnlyScopes`.
+conexão como erro de transporte. Ao certificar a carga planejada, metadata RAIV
+deve incluir 2023–2026; 2026 pode conter apenas os meses disponíveis na fonte.
 
 O Java usa PostgreSQL operacional e analytics, Redis de sessões, Redis de rate
 limit e Redis de cache. O frontend acessa somente Caddy; não acessa banco ou
@@ -168,6 +174,7 @@ O menu oferece as operações abaixo, executadas no serviço Compose da Pipeline
 | 6 | Verificar manifesto Parquet | preserva estado atual |
 | 7 | Verificar/baixar Parquet SINAN | atualização incremental por doença/ano |
 | 8 | Gold Serving | exige batch CNES `COMPLETED` e confirmação `SIM` |
+| 9 | ESPORO histórica | publicação da fonte versionada `ESPORO_HISTORICAL_GABRIEL` |
 
 O atualizador SINAN compara o manifesto e baixa somente fontes necessárias. Em
 caso de erro, o manifesto anterior é preservado. A Gold publica no PostgreSQL

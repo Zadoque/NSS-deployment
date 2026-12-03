@@ -1,0 +1,8 @@
+{
+  "name": "nss-prototipo-reconstruido-v1-6",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "build": "node build.mjs", "test:static": "node tests/static.test.mjs" },
+  "description": "Prévia de UX do NSS RFC v1.6 reconstruída do zero, sem dependências de runtime."
+}

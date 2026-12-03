@@ -1,0 +1,15 @@
+-- RFC-NSS-001 v1.6: CONTRATO DE DADOS, NAO EXECUTAR EM PRODUCAO.
+-- Nao conhece DDL corrente nem dados. Modelo alvo requer migration numerada em NSS-database.
+-- Reconcilie com analytics_animal.fato_esporo antes de adicionar colunas/views.
+-- conceptual:
+-- geographic_level: MUNICIPALITY
+-- geographic_basis: NOTIFICATION_MUNICIPALITY
+-- notification_municipality_ibge: codigo de municipio confirmado por catalogo
+-- notification_neighborhood_id, residence_neighborhood_id: NULL OU AUSENTES V1.6
+-- notification_date: Data da Notificacao (origem)
+-- age_band_code: 0 = NAO INFORMADO; 1..5 = buckets legados
+-- raw_breed: coluna Raca, normalized_breed: SRD / SHIH_TZU / DACHSHUND / NI
+-- data_source: ESPORO_HISTORICAL_GABRIEL ou VET_WEB_VERIFIED (NAO somar)
+-- lineage: raw_cnes e cnes_validation_status (sem bairro CNES)
+-- metadata: fingerprint, dataset, competence, data_quality, publication timestamp
+-- Regra: nao adicionar FK invalida nem modificar fatos de Gabriel sem migracao segura.

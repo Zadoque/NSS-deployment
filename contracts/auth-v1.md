@@ -1,6 +1,6 @@
-# Contrato de autenticação - NSS 1.0
+# Contrato de autenticação — NSS API v1
 
-Status: **normativo para NSS 1.0**
+Status: reconciliado com o OpenAPI Java da release; a RFC NSS v1.7 não altera sozinha a versão das rotas.
 
 ## Objetivo
 
@@ -8,7 +8,16 @@ Proteger o dashboard epidemiológico com sessão web baseada em e-mail/senha, ac
 
 ## Estado inicial do backend
 
-O backend Java já possui Spring Security stateless, login por e-mail/senha, Argon2, JWT Bearer e filtro de autenticação. A NSS 1.0 evolui esse fluxo sem substituir a base existente.
+O backend Java implementa Spring Security, login por e-mail/senha, Argon2, JWT Bearer, refresh rotativo e autorização por papel/grant. As rotas e códigos HTTP constam em [`openapi-nss-v1.7-backend.yaml`](openapi-nss-v1.7-backend.yaml); divergências entre esse arquivo e os controllers bloqueiam a release.
+
+## Requisitos normativos de segurança
+
+- Toda alteração que afete papel, grant ou vínculo incrementa `authorization_version`; uma permissão revogada não pode continuar valendo por claim antiga.
+- Rotas protegidas validam a autorização corrente no PostgreSQL; falha ao consultar esse estado deve falhar fechada.
+- Senhas novas têm ao menos 12 caracteres, aceitam espaços/Unicode e têm limite máximo razoável de pelo menos 64 caracteres.
+- Operações críticas exigem step-up recente; a RFC estabelece janela de 5 minutos para as ações indicadas.
+
+Esses requisitos vêm da RFC v1.7 e prevalecem sobre texto de implementação. A conformidade por operação ainda deve ser verificada nos testes do backend.
 
 ## Access token
 
@@ -81,3 +90,5 @@ Nunca versionar `JWT_SECRET`, senhas PostgreSQL, token ngrok, credenciais Grafan
 8. dashboard não restaura sessão após logout;
 9. registro público está bloqueado;
 10. usuário comum não possui CRUD irrestrito sobre outros usuários.
+
+Os testes de CI do backend aplicam o baseline oficial de `NSS-database` antes de verificar o mapeamento JPA e as rotas protegidas.

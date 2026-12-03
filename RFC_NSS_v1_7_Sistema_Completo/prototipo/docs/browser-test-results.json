@@ -1,0 +1,107 @@
+{
+  "total": 77,
+  "aprovados": 77,
+  "erros_js": [],
+  "checks": [
+    [
+      "home com tarefa central",
+      true
+    ],
+    [
+      "marca com fallback tipográfico",
+      true
+    ],
+    [
+      "prévia evidente",
+      true
+    ],
+    [
+      "mostrar senha acessível",
+      true
+    ],
+    [
+      "ocultar senha novamente",
+      true
+    ],
+    [
+      "quatro notícias acessíveis",
+      true
+    ],
+    [
+      "busca sem resultados comunica estado",
+      true
+    ],
+    [
+      "limpar filtro retorna conteúdo",
+      true
+    ],
+    [
+      "artigo com conteúdo específico",
+      true
+    ],
+    [
+      "validação inline de solicitação",
+      true
+    ],
+    [
+      "duas etapas / revisão",
+      true
+    ],
+    [
+      "dados preservados na volta",
+      true
+    ],
+    [
+      "sucesso honesto sem enviar",
+      true
+    ],
+    [
+      "14 perfis de ensaio",
+      true
+    ],
+    [
+      "representante clínica tem menu clínica",
+      true
+    ],
+    [
+      "grant humano ausente nega acesso",
+      true
+    ],
+    [
+      "animal municipal",
+      true
+    ],
+    [
+      "bairro indisponível",
+      true
+    ],
+    [
+      "número de prévia marcado",
+      true
+    ],
+    [
+      "fonte clínica sem dados não é zero",
+      true
+    ],
+    [
+      "wizard primeira etapa",
+      true
+    ],
+    [
+      "etapa 4 sem campos bairro",
+      true
+    ],
+    [
+      "revisão informa idade desconhecida",
+      true
+    ],
+    [
+      "retorno mantém informação",
+      true
+    ],
+    [
+      "confirmação da conclusão de notificação",
+      true
+    ]
+  ]
+}

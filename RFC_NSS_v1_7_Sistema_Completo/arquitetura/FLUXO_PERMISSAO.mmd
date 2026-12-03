@@ -1,0 +1,9 @@
+flowchart TD
+ A[Requisição] --> B{Sessão válida?}
+ B -- Não --> N401[401]
+ B -- Sim --> C{Revisão da conta atual no banco?}
+ C -- Não --> N401
+ C -- Banco indisponível --> E503[503 sem acesso]
+ C -- Sim --> D{Papéis + grants + escopo atuais autorizam?}
+ D -- Não --> N403[403]
+ D -- Sim --> E[Operação com revalidação e auditoria]
