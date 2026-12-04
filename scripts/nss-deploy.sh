@@ -4,7 +4,7 @@ set -Eeuo pipefail
 DEPLOY_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "${DEPLOY_ROOT}"
 STATE_FILE="${NSS_DEPLOY_STATE_FILE:-${DEPLOY_ROOT}/.nss-deploy-state}"
-ENV_FILE="${NSS_ENV_FILE:-/etc/nss/deployment.env}"
+ENV_FILE="${NSS_ENV_FILE:-/etc/nss/secrets/nss-deployment.env}"
 RELEASE_MANIFEST="${NSS_RELEASE_MANIFEST:-${DEPLOY_ROOT}/releases.yaml}"
 
 REPO_DATABASE="${NSS_DATABASE_REPO:-${DEPLOY_ROOT}/../NSS-database}"
