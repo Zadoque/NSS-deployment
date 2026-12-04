@@ -3,6 +3,14 @@ name: Deploy NSS
 on:
   push:
     branches: [main]
+    paths:
+      - releases.yaml
+      - compose.yaml
+      - caddy/Caddyfile
+      - scripts/check-host-dependencies.sh
+      - scripts/nss-deploy.sh
+      - scripts/nss-release.sh
+      - .github/workflows/deploy.yml
   workflow_dispatch:
 
 concurrency:
@@ -13,14 +21,31 @@ permissions:
   contents: read
 
 jobs:
+  validate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout release
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Validate release, Compose and API contract
+        run: |
+          set -Eeuo pipefail
+          bash -n scripts/nss-deploy.sh scripts/nss-release.sh scripts/schema-contract-test.sh
+          scripts/nss-release.sh validate
+          docker compose --env-file .env.example config --quiet
+          ruby scripts/validate-contracts.rb
+
   deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
     runs-on: [self-hosted, linux, x64, nss-production]
     timeout-minutes: 240
     steps:
       - name: Checkout deployment release
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
 
-      - name: Validate host and pinned release
+      - name: Sync deployment files and pinned source repositories
         env:
           NSS_DATABASE_REPO: /srv/nss/sources/NSS-database
           NSS_JAVA_REPO: /srv/nss/sources/Site-Sala-de-Situa-o-de-Saude-Java
@@ -28,8 +53,25 @@ jobs:
           NSS_PIPELINE_REPO: /srv/nss/sources/NSS-pipeline
         run: |
           set -Eeuo pipefail
+          rsync -a --delete --exclude=.git --exclude=.nss-deploy-state \
+            "$GITHUB_WORKSPACE/" /srv/nss/deployment/
+          mkdir -p /srv/nss/sources
+          for pair in \
+            'NSS-database Zadoque/NSS-database' \
+            'Site-Sala-de-Situa-o-de-Saude-Java Zadoque/Site-Sala-de-Situa-o-de-Saude-Java' \
+            'NSS-front-end Zadoque/NSS-front-end' \
+            'NSS-pipeline Zadoque/NSS-pipeline'; do
+            read -r directory repository <<< "$pair"
+            target="/srv/nss/sources/$directory"
+            if [[ ! -d "$target/.git" ]]; then
+              [[ ! -e "$target" ]] || { echo "Unexpected non-Git path: $target" >&2; exit 1; }
+              git clone "https://github.com/$repository.git" "$target"
+            fi
+          done
+          cd /srv/nss/deployment
+          NSS_RELEASE_MANIFEST=/srv/nss/deployment/releases.yaml \
+            scripts/nss-release.sh sync
           ./scripts/check-host-dependencies.sh
-          ./scripts/nss-release.sh sync
 
       - name: Build and promote application
         env:
@@ -39,6 +81,7 @@ jobs:
           NSS_FRONTEND_REPO: /srv/nss/sources/NSS-front-end
           NSS_PIPELINE_REPO: /srv/nss/sources/NSS-pipeline
           NSS_NONINTERACTIVE: "1"
+        working-directory: /srv/nss/deployment
         run: |
           set -Eeuo pipefail
           ./scripts/nss-deploy.sh reset-state
