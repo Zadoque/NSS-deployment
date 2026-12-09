@@ -1,0 +1,29 @@
+# Release lock for the four source repositories. `commit` is authoritative;
+# `branch` records where the candidate was selected from.
+frontend:
+  repository: Zadoque/NSS-front-end
+  branch: feat/national-coverage-validation
+  commit: 0c17b28acf0b92f78900cf400f475c8d017dd21c
+java:
+  repository: Zadoque/Site-Sala-de-Situa-o-de-Saude-Java
+  branch: feat/national-coverage-validation
+  commit: b52e75fa72e58b2fff6afc8745d982083b1a0a90
+pipeline:
+  repository: Zadoque/NSS-pipeline
+  branch: feat/national-coverage-validation
+  commit: 928d91f570c79671e606b7c2a933573184b92e33
+database:
+  repository: Zadoque/NSS-database
+  branch: feat/national-coverage-validation
+  commit: 5540d8e0a706561e8b9c65389e6d41a82af58990
+schema:
+  app: "003"
+  analytics: "001"
+ibge:
+  catalogId: ibge-dtb-2025
+  referenceYear: 2025
+  dtbUrl: https://geoftp.ibge.gov.br/organizacao_do_territorio/estrutura_territorial/divisao_territorial/2025/DTB_2025.zip
+  expectedSha256: d077a0e48c36cf18bcc96268b4a436200c014c6b8522c1a62d894acaf39dad27
+cnes:
+  workers: 8
+  checkpoint: cnes-national-ibge-2025.json
