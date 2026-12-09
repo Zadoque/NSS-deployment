@@ -4964,10 +4964,19 @@ components:
         availableYears:
           type: array
           items: {type: integer}
+        availableMonthsByYear:
+          type: object
+          description: Meses com registros AVAILABLE no lote animal publicado, agrupados por ano.
+          additionalProperties:
+            type: array
+            items:
+              type: integer
+              minimum: 1
+              maximum: 12
         municipalityOnlyScopes:
           type: array
           items: {type: string}
-      required: [sourceDataset, publicationFingerprint, coverage, availableYears, municipalityOnlyScopes]
+      required: [sourceDataset, publicationFingerprint, coverage, availableYears, availableMonthsByYear, municipalityOnlyScopes]
     AnimalCoverage:
       type: object
       properties:

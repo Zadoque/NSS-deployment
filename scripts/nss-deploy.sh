@@ -832,6 +832,7 @@ contract_test() {
         (.publicationFingerprint | type == "string" and length > 0) and
         (.coverage.eligibleRecords | type == "number") and
         (.coverage.mappedRecords | type == "number") and
+        (.availableMonthsByYear | type == "object") and
         ((.coverage.unavailableDimensions | index("NEIGHBORHOOD")) != null) and
         ((.coverage.unavailableDimensions | index("DISTRICT")) != null)
       ' "$response_file" >/dev/null || die 'FALHA contrato: metadata ESPORO inválida ou sem escopo municipal'
@@ -844,6 +845,7 @@ contract_test() {
         (.coverage.status == "NO_DATA" or .coverage.status == "AVAILABLE" or .coverage.status == "PARTIAL") and
         (.coverage.eligibleRecords | type == "number") and
         (.availableYears | type == "array") and
+        (.availableMonthsByYear | type == "object") and
         (.municipalityOnlyScopes | type == "array")
       ' "$response_file" >/dev/null || die 'FALHA contrato: metadata clínica inválida ou estado de cobertura desconhecido'
       ;;
