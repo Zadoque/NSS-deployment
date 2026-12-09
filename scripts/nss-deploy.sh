@@ -810,6 +810,12 @@ contract_test() {
         (.availableMonthsByYear["2026"] | type == "array") and
         ([2023,2024,2025,2026] - .availableYears | length == 0)
       ' "$response_file" >/dev/null || die 'FALHA contrato: metadata RAIV sem os anos/meses-alvo'
+      jq -e '
+        (.availableMonthsByDiseaseAndYear | type == "object") and
+        ([.availableMonthsByDiseaseAndYear | to_entries[]? | .value | to_entries[]? | .value] | length > 0) and
+        ([.availableMonthsByDiseaseAndYear | to_entries[]? | .value | to_entries[]? | .value | select(type != "array")] | length == 0) and
+        ([.availableMonthsByDiseaseAndYear | to_entries[]? | .value | to_entries[]? | .value[]? | select(type != "number" or . < 1 or . > 12 or floor != .)] | length == 0)
+      ' "$response_file" >/dev/null || die 'FALHA contrato: metadata sem mapa availableMonthsByDiseaseAndYear válido'
       ;;
     diseases)
       jq -e '(.items | type == "array") and (all(.items[]; type == "string"))' "$response_file" >/dev/null \
