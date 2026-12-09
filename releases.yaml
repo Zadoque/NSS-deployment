@@ -7,7 +7,7 @@ frontend:
 java:
   repository: Zadoque/Site-Sala-de-Situa-o-de-Saude-Java
   branch: feat/national-coverage-validation
-  commit: 2ce7e03e748f0edd1bf77c999054d08a45f0862a
+  commit: cbb2a8a261a800ec5462859bcb70bf3f12cff2c6
 pipeline:
   repository: Zadoque/NSS-pipeline
   branch: feat/national-coverage-validation
